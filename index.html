@@ -88,11 +88,27 @@
             text-shadow: 2px 2px 4px #000;
             pointer-events: none;
         }
+
+        #shieldTimer {
+            position: absolute;
+            top: 46px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 4px 12px;
+            border-radius: 999px;
+            display: none;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
     <div id="scoreBoard">النقاط: 0</div>
+    <div id="shieldTimer">وضع الهكر: 12.0s</div>
     <canvas id="gameCanvas" width="320" height="480"></canvas>
 
     <div id="menu">
@@ -119,14 +135,24 @@
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
         const scoreBoard = document.getElementById("scoreBoard");
+        const shieldTimerEl = document.getElementById("shieldTimer");
         const highScoreText = document.getElementById("highScoreText");
         const gameOverHighScore = document.getElementById("gameOverHighScore");
         const menu = document.getElementById("menu");
         const gameOver = document.getElementById("gameOver");
         const finalScore = document.getElementById("finalScore");
 
-        let bird = { x: 50, y: 150, width: 28, height: 28, gravity: 0.6, lift: -10, velocity: 0 };
+        const SHIELD_DURATION_MS = 12000;
+
+        let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -9.5, velocity: 0 };
         let pipes = [];
+        let powerClouds = [];
+        let bgClouds = [
+            { x: 30, y: 70, scale: 0.8, speed: 0.4 },
+            { x: 180, y: 120, scale: 1.0, speed: 0.55 },
+            { x: 270, y: 55, scale: 0.65, speed: 0.35 }
+        ];
+
         let score = 0;
         let highScore = Number(localStorage.getItem('birdHighScore')) || 0;
         highScoreText.innerText = highScore;
@@ -135,11 +161,14 @@
         let gameLoop;
         let isPlaying = false;
         let difficulty = 'easy';
+        let shieldUntil = 0;
+        let pipesSinceCloud = 0;
+        let hue = 0;
 
         const difficultySettings = {
-            easy: { gap: 145, speed: 2, spawnRate: 130 },
-            medium: { gap: 115, speed: 3, spawnRate: 100 },
-            hard: { gap: 92, speed: 4.2, spawnRate: 78 }
+            easy: { gap: 148, speed: 2, spawnRate: 135 },
+            medium: { gap: 118, speed: 3, spawnRate: 105 },
+            hard: { gap: 96, speed: 4.1, spawnRate: 82 }
         };
 
         function setDifficulty(level) {
@@ -151,17 +180,24 @@
         function showMenu() {
             clearInterval(gameLoop);
             isPlaying = false;
+            shieldUntil = 0;
+            shieldTimerEl.style.display = "none";
             gameOver.style.display = "none";
             highScoreText.innerText = highScore;
             menu.style.display = "block";
+            draw();
         }
 
         function startGame() {
-            bird.y = 150;
+            bird.y = 180;
             bird.velocity = 0;
             pipes = [];
+            powerClouds = [];
+            pipesSinceCloud = 0;
+            shieldUntil = 0;
             score = 0;
-            scoreBoard.innerText = "النقاط: " + score;
+            scoreBoard.innerText = "النقاط: 0";
+            shieldTimerEl.style.display = "none";
             menu.style.display = "none";
             gameOver.style.display = "none";
             isPlaying = true;
@@ -169,47 +205,110 @@
             gameLoop = setInterval(update, 20);
         }
 
+        function hasShield() {
+            return Date.now() < shieldUntil;
+        }
+
         function update() {
+            hue = (hue + 6) % 360;
+
             bird.velocity += bird.gravity;
             bird.y += bird.velocity;
 
+            // تحريك غيوم الخلفية
+            for (const c of bgClouds) {
+                c.x -= c.speed;
+                if (c.x < -70) c.x = canvas.width + 50;
+            }
+
             const current = difficultySettings[difficulty];
             if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - current.spawnRate) {
-                const pipeHeight = Math.floor(Math.random() * (canvas.height - current.gap - 100)) + 50;
+                const pipeHeight = Math.floor(Math.random() * (canvas.height - current.gap - 110)) + 55;
+                const pipeX = canvas.width;
                 pipes.push({
-                    x: canvas.width,
+                    x: pipeX,
                     top: pipeHeight,
                     bottom: canvas.height - pipeHeight - current.gap,
                     passed: false
                 });
+
+                pipesSinceCloud++;
+                if (pipesSinceCloud >= 4 && Math.random() < 0.65) {
+                    pipesSinceCloud = 0;
+                    powerClouds.push({
+                        x: pipeX + current.spawnRate * 0.55,
+                        y: pipeHeight + current.gap * 0.5,
+                        radius: 20,
+                        collected: false
+                    });
+                }
             }
 
-            for (let i = pipes.length - 1; i >= 0; i--) {
-                pipes[i].x -= current.speed;
+            // تحديث غيوم الهكر
+            for (let i = powerClouds.length - 1; i >= 0; i--) {
+                const pc = powerClouds[i];
+                pc.x -= current.speed;
 
-                if (
-                    bird.x < pipes[i].x + 50 &&
-                    bird.x + bird.width > pipes[i].x &&
-                    (bird.y < pipes[i].top || bird.y + bird.height > canvas.height - pipes[i].bottom)
-                ) {
+                const dx = bird.x - pc.x;
+                const dy = bird.y - pc.y;
+                if (!pc.collected && Math.hypot(dx, dy) < bird.radius + pc.radius) {
+                    pc.collected = true;
+                    shieldUntil = Date.now() + SHIELD_DURATION_MS;
+                }
+
+                if (pc.collected || pc.x < -40) {
+                    powerClouds.splice(i, 1);
+                }
+            }
+
+            // تحديث الأنابيب والتصادم
+            const immune = hasShield();
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                const p = pipes[i];
+                p.x -= current.speed;
+
+                const hitX = bird.x + bird.radius > p.x - 4 && bird.x - bird.radius < p.x + 54;
+                const hitTop = bird.y - bird.radius < p.top;
+                const hitBottom = bird.y + bird.radius > canvas.height - p.bottom;
+
+                if (!immune && hitX && (hitTop || hitBottom)) {
                     endGame();
                     return;
                 }
 
-                if (!pipes[i].passed && pipes[i].x < bird.x) {
+                if (!p.passed && p.x + 25 < bird.x) {
                     score++;
-                    pipes[i].passed = true;
+                    p.passed = true;
                     scoreBoard.innerText = "النقاط: " + score;
                 }
 
-                if (pipes[i].x + 50 < 0) {
+                if (p.x + 58 < 0) {
                     pipes.splice(i, 1);
                 }
             }
 
-            if (bird.y + bird.height > canvas.height || bird.y < 0) {
-                endGame();
-                return;
+            // حدود الشاشة: تحت الحصانة يرتد بلطف بدل الموت
+            if (bird.y + bird.radius > canvas.height) {
+                if (immune) {
+                    bird.y = canvas.height - bird.radius;
+                    bird.velocity = -6;
+                } else {
+                    endGame();
+                    return;
+                }
+            }
+            if (bird.y - bird.radius < 0) {
+                bird.y = bird.radius;
+                bird.velocity = 0;
+            }
+
+            // تحديث عداد الحصانة
+            if (immune) {
+                const leftSec = ((shieldUntil - Date.now()) / 1000).toFixed(1);
+                shieldTimerEl.style.display = "block";
+                shieldTimerEl.textContent = `وضع الهكر: ${leftSec}s`;
+            } else {
+                shieldTimerEl.style.display = "none";
             }
 
             draw();
@@ -217,6 +316,8 @@
 
         function endGame() {
             isPlaying = false;
+            shieldUntil = 0;
+            shieldTimerEl.style.display = "none";
             clearInterval(gameLoop);
             if (score > highScore) {
                 highScore = score;
@@ -228,40 +329,144 @@
             gameOver.style.display = "block";
         }
 
-        function draw() {
-            // رسم الخلفية
-            ctx.fillStyle = "#70c5ce";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // رسم العصفور
-            ctx.font = "30px Arial";
-            ctx.fillText("🐦", bird.x, bird.y + 24);
-
-            // رسم الأنابيب بتفاصيلها
-            ctx.fillStyle = "#2e8b57";
-            for (let i = 0; i < pipes.length; i++) {
-                const p = pipes[i];
-                // الأنبوب العلوي
-                ctx.fillRect(p.x, 0, 50, p.top);
-                ctx.fillRect(p.x - 4, p.top - 20, 58, 20); // رأس الأنبوب العلوي
-
-                // الأنبوب السفلي
-                const botY = canvas.height - p.bottom;
-                ctx.fillRect(p.x, botY, 50, p.bottom);
-                ctx.fillRect(p.x - 4, botY, 58, 20); // رأس الأنبوب السفلي
+        function drawCloudShape(x, y, scale, fillStyle, strokeStyle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            ctx.beginPath();
+            ctx.arc(-16, 4, 13, 0, Math.PI * 2);
+            ctx.arc(0, -4, 17, 0, Math.PI * 2);
+            ctx.arc(17, 4, 13, 0, Math.PI * 2);
+            ctx.rect(-16, 4, 33, 13);
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            if (strokeStyle) {
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = strokeStyle;
+                ctx.stroke();
             }
+            ctx.restore();
         }
 
-        window.addEventListener("touchstart", function () {
+        function drawPipe(x, y, w, h, isTop) {
+            const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+            grad.addColorStop(0, "#1b5e20");
+            grad.addColorStop(0.35, "#66bb6a");
+            grad.addColorStop(0.7, "#2e7d32");
+            grad.addColorStop(1, "#144318");
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = "#0d3311";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, w, h);
+
+            const capH = 20;
+            const capX = x - 4;
+            const capW = w + 8;
+            const capY = isTop ? Math.max(0, y + h - capH) : y;
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(capX, capY, capW, capH);
+            ctx.strokeRect(capX, capY, capW, capH);
+        }
+
+        function drawBird() {
+            const immune = hasShield();
+            const tilt = Math.max(-0.45, Math.min(0.7, bird.velocity * 0.06));
+
+            ctx.save();
+            ctx.translate(bird.x, bird.y);
+            ctx.rotate(tilt);
+
+            if (immune) {
+                ctx.beginPath();
+                ctx.arc(0, 0, bird.radius + 7, 0, Math.PI * 2);
+                ctx.strokeStyle = `hsl(${hue}, 100%, 55%)`;
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+            }
+
+            // جسم العصفور
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 16, 13, 0, 0, Math.PI * 2);
+            ctx.fillStyle = immune ? `hsl(${hue}, 95%, 60%)` : "#ffd54f";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#5d4037";
+            ctx.stroke();
+
+            // جناح متحرك
+            const wingOffset = Math.sin(Date.now() * 0.025) * 3;
+            ctx.beginPath();
+            ctx.ellipse(-3, 2 + wingOffset, 7, 4.5, -0.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#fff8e1";
+            ctx.fill();
+            ctx.stroke();
+
+            // عين
+            ctx.beginPath();
+            ctx.arc(7, -3, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(8.2, -3, 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = "#111";
+            ctx.fill();
+
+            // منقار
+            ctx.beginPath();
+            ctx.moveTo(14, -1);
+            ctx.lineTo(23, 2);
+            ctx.lineTo(14, 6);
+            ctx.closePath();
+            ctx.fillStyle = "#ff7043";
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            // سماء بتدرج
+            const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            sky.addColorStop(0, "#56b8c4");
+            sky.addColorStop(1, "#a7e2e7");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // غيوم الخلفية
+            for (const c of bgClouds) {
+                drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
+            }
+
+            // الأنابيب
+            for (const p of pipes) {
+                drawPipe(p.x, 0, 50, p.top, true);
+                drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false);
+            }
+
+            // غيوم الهكر المتلونة
+            for (const pc of powerClouds) {
+                drawCloudShape(pc.x, pc.y, 0.95, `hsl(${hue}, 95%, 60%)`, "#ffffff");
+            }
+
+            // العصفور
+            drawBird();
+        }
+
+        function flap() {
             if (isPlaying) {
                 bird.velocity = bird.lift;
             }
-        }, { passive: true });
+        }
 
+        window.addEventListener("touchstart", flap, { passive: true });
+        window.addEventListener("mousedown", flap);
         window.addEventListener("keydown", function (e) {
             if (e.code === "Space" && isPlaying) {
                 e.preventDefault();
-                bird.velocity = bird.lift;
+                flap();
             }
         });
 
