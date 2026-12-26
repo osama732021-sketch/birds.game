@@ -89,6 +89,28 @@
             pointer-events: none;
         }
 
+        #muteBtn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            font-size: 20px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        #muteBtn:hover {
+            background: rgba(0, 0, 0, 0.75);
+        }
+
         #shieldTimer {
             position: absolute;
             top: 46px;
@@ -107,6 +129,7 @@
 </head>
 <body>
 
+    <button id="muteBtn" type="button" aria-label="كتم أو تشغيل الصوت" title="كتم / تشغيل الصوت">🔊</button>
     <div id="scoreBoard">النقاط: 0</div>
     <div id="shieldTimer">وضع الهكر: 12.0s</div>
     <canvas id="gameCanvas" width="320" height="480"></canvas>
@@ -135,6 +158,7 @@
         const canvas = document.getElementById("gameCanvas");
         const ctx = canvas.getContext("2d");
         const scoreBoard = document.getElementById("scoreBoard");
+        const muteBtn = document.getElementById("muteBtn");
         const shieldTimerEl = document.getElementById("shieldTimer");
         const highScoreText = document.getElementById("highScoreText");
         const gameOverHighScore = document.getElementById("gameOverHighScore");
@@ -143,8 +167,84 @@
         const finalScore = document.getElementById("finalScore");
 
         const SHIELD_DURATION_MS = 12000;
+        const PIPES_REQUIRED_FOR_CLOUD = 10;
 
-        // تم تقليل قوة النطة (lift) إلى -6.5 لتكون أهدى وأسهل في التحكم
+        // نظام صوت خفيف بـ Web Audio API مع حفظ حالة الكتم
+        let isMuted = localStorage.getItem('birdMuted') === 'true';
+        let audioCtx = null;
+
+        function updateMuteButton() {
+            muteBtn.textContent = isMuted ? "🔇" : "🔊";
+            muteBtn.setAttribute("aria-pressed", String(isMuted));
+        }
+        updateMuteButton();
+
+        function ensureAudio() {
+            if (isMuted) return null;
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioCtx) audioCtx = new AudioContextClass();
+            if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0, endFreq = null) {
+            if (isMuted) return;
+            const ac = ensureAudio();
+            if (!ac) return;
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function sfxFlap() {
+            playTone(340, 0.09, "triangle", 0.07, 0, 560);
+        }
+
+        function sfxScore() {
+            playTone(660, 0.07, "sine", 0.06, 0);
+            playTone(880, 0.09, "sine", 0.06, 0.06);
+        }
+
+        function sfxHackerOn() {
+            playTone(523.25, 0.09, "sawtooth", 0.05, 0);
+            playTone(659.25, 0.09, "sawtooth", 0.05, 0.08);
+            playTone(783.99, 0.12, "sawtooth", 0.055, 0.16);
+            playTone(1046.5, 0.22, "triangle", 0.07, 0.24);
+        }
+
+        function sfxGameOver() {
+            playTone(280, 0.16, "sawtooth", 0.06, 0, 140);
+            playTone(150, 0.22, "triangle", 0.06, 0.14, 80);
+        }
+
+        muteBtn.addEventListener("pointerdown", function (e) {
+            e.stopPropagation();
+        });
+
+        muteBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            isMuted = !isMuted;
+            localStorage.setItem('birdMuted', String(isMuted));
+            updateMuteButton();
+            if (!isMuted) {
+                ensureAudio();
+                playTone(587.33, 0.07, "sine", 0.05, 0);
+            }
+        });
+
         let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -6.5, velocity: 0 };
         let pipes = [];
         let powerClouds = [];
@@ -164,7 +264,9 @@
         let isPlaying = false;
         let difficulty = 'easy';
         let shieldUntil = 0;
-        let pipesSinceCloud = 0;
+        let wasShieldActive = false;
+        let pipesSinceShieldEnd = 0;
+        let pendingCloudSpawn = false;
         let hue = 0;
 
         const difficultySettings = {
@@ -183,6 +285,9 @@
             clearInterval(gameLoop);
             isPlaying = false;
             shieldUntil = 0;
+            wasShieldActive = false;
+            pendingCloudSpawn = false;
+            pipesSinceShieldEnd = 0;
             shieldTimerEl.style.display = "none";
             gameOver.style.display = "none";
             highScoreText.innerText = highScore;
@@ -191,13 +296,16 @@
         }
 
         function startGame() {
+            ensureAudio();
             bird.y = 180;
             bird.velocity = 0;
             pipes = [];
             powerClouds = [];
             windParticles = [];
-            pipesSinceCloud = 0;
+            pipesSinceShieldEnd = 0;
+            pendingCloudSpawn = false;
             shieldUntil = 0;
+            wasShieldActive = false;
             score = 0;
             scoreBoard.innerText = "النقاط: 0";
             shieldTimerEl.style.display = "none";
@@ -218,13 +326,19 @@
             bird.velocity += bird.gravity;
             bird.y += bird.velocity;
 
-            // تحريك غيوم الخلفية
+            const immune = hasShield();
+
+            if (wasShieldActive && !immune) {
+                pipesSinceShieldEnd = 0;
+                pendingCloudSpawn = false;
+            }
+            wasShieldActive = immune;
+
             for (const c of bgClouds) {
                 c.x -= c.speed;
                 if (c.x < -70) c.x = canvas.width + 50;
             }
 
-            // تحديث وتحريك جزيئات الهواء (Wind Particles)
             for (let i = windParticles.length - 1; i >= 0; i--) {
                 const wp = windParticles[i];
                 wp.x -= wp.speed;
@@ -247,9 +361,9 @@
                     passed: false
                 });
 
-                pipesSinceCloud++;
-                if (pipesSinceCloud >= 4 && Math.random() < 0.65) {
-                    pipesSinceCloud = 0;
+                if (pendingCloudSpawn && !immune && powerClouds.length === 0) {
+                    pendingCloudSpawn = false;
+                    pipesSinceShieldEnd = 0;
                     powerClouds.push({
                         x: pipeX + current.spawnRate * 0.55,
                         y: pipeHeight + current.gap * 0.5,
@@ -259,7 +373,6 @@
                 }
             }
 
-            // تحديث غيوم الهكر
             for (let i = powerClouds.length - 1; i >= 0; i--) {
                 const pc = powerClouds[i];
                 pc.x -= current.speed;
@@ -269,6 +382,10 @@
                 if (!pc.collected && Math.hypot(dx, dy) < bird.radius + pc.radius) {
                     pc.collected = true;
                     shieldUntil = Date.now() + SHIELD_DURATION_MS;
+                    wasShieldActive = true;
+                    pendingCloudSpawn = false;
+                    pipesSinceShieldEnd = 0;
+                    sfxHackerOn();
                 }
 
                 if (pc.collected || pc.x < -40) {
@@ -276,8 +393,6 @@
                 }
             }
 
-            // تحديث الأنابيب والتصادم
-            const immune = hasShield();
             for (let i = pipes.length - 1; i >= 0; i--) {
                 const p = pipes[i];
                 p.x -= current.speed;
@@ -295,6 +410,14 @@
                     score++;
                     p.passed = true;
                     scoreBoard.innerText = "النقاط: " + score;
+                    sfxScore();
+
+                    if (!immune) {
+                        pipesSinceShieldEnd++;
+                        if (pipesSinceShieldEnd >= PIPES_REQUIRED_FOR_CLOUD) {
+                            pendingCloudSpawn = true;
+                        }
+                    }
                 }
 
                 if (p.x + 58 < 0) {
@@ -302,7 +425,6 @@
                 }
             }
 
-            // حدود الشاشة
             if (bird.y + bird.radius > canvas.height) {
                 if (immune) {
                     bird.y = canvas.height - bird.radius;
@@ -317,7 +439,6 @@
                 bird.velocity = 0;
             }
 
-            // تحديث عداد الحصانة
             if (immune) {
                 const leftSec = ((shieldUntil - Date.now()) / 1000).toFixed(1);
                 shieldTimerEl.style.display = "block";
@@ -332,8 +453,12 @@
         function endGame() {
             isPlaying = false;
             shieldUntil = 0;
+            wasShieldActive = false;
+            pendingCloudSpawn = false;
+            pipesSinceShieldEnd = 0;
             shieldTimerEl.style.display = "none";
             clearInterval(gameLoop);
+            sfxGameOver();
             if (score > highScore) {
                 highScore = score;
                 localStorage.setItem('birdHighScore', highScore);
@@ -402,7 +527,6 @@
                 ctx.stroke();
             }
 
-            // جسم العصفور
             ctx.beginPath();
             ctx.ellipse(0, 0, 16, 13, 0, 0, Math.PI * 2);
             ctx.fillStyle = immune ? `hsl(${hue}, 95%, 60%)` : "#ffd54f";
@@ -411,7 +535,6 @@
             ctx.strokeStyle = "#5d4037";
             ctx.stroke();
 
-            // جناح متحرك
             const wingOffset = Math.sin(Date.now() * 0.025) * 3;
             ctx.beginPath();
             ctx.ellipse(-3, 2 + wingOffset, 7, 4.5, -0.2, 0, Math.PI * 2);
@@ -419,7 +542,6 @@
             ctx.fill();
             ctx.stroke();
 
-            // عين
             ctx.beginPath();
             ctx.arc(7, -3, 3.5, 0, Math.PI * 2);
             ctx.fillStyle = "#fff";
@@ -429,7 +551,6 @@
             ctx.fillStyle = "#111";
             ctx.fill();
 
-            // منقار
             ctx.beginPath();
             ctx.moveTo(14, -1);
             ctx.lineTo(23, 2);
@@ -443,19 +564,16 @@
         }
 
         function draw() {
-            // سماء بتدرج
             const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
             sky.addColorStop(0, "#56b8c4");
             sky.addColorStop(1, "#a7e2e7");
             ctx.fillStyle = sky;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // غيوم الخلفية
             for (const c of bgClouds) {
                 drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
             }
 
-            // رسم تأثير الهواء بعد كل قفزة
             for (const wp of windParticles) {
                 ctx.save();
                 ctx.globalAlpha = wp.alpha;
@@ -469,25 +587,23 @@
                 ctx.restore();
             }
 
-            // الأنابيب
             for (const p of pipes) {
                 drawPipe(p.x, 0, 50, p.top, true);
                 drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false);
             }
 
-            // غيوم الهكر المتلونة
             for (const pc of powerClouds) {
                 drawCloudShape(pc.x, pc.y, 0.95, `hsl(${hue}, 95%, 60%)`, "#ffffff");
             }
 
-            // العصفور
             drawBird();
         }
 
-        function flap() {
+        function flap(e) {
+            if (e && e.target && e.target.closest("#muteBtn, #menu, #gameOver")) return;
             if (isPlaying) {
                 bird.velocity = bird.lift;
-                // توليد خطوط هواء خلف العصفور عند كل قفزة
+                sfxFlap();
                 for (let i = 0; i < 4; i++) {
                     windParticles.push({
                         x: bird.x - 10 - Math.random() * 15,
