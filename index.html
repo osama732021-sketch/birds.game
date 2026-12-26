@@ -116,7 +116,7 @@
         <p>أعلى نتيجة: <strong id="highScoreText">0</strong></p>
         <p>اختر مستوى الصعوبة:</p>
         <div class="difficulty-buttons">
-            <button id="btn-easy" class="diff-btn active" onclick="setDifficulty('easy')">سهل</button>
+            <button id="btn-easy" class="diff-btn active" onclick="setDifficulty('easy')">سهل جداً</button>
             <button id="btn-medium" class="diff-btn" onclick="setDifficulty('medium')">متوسط</button>
             <button id="btn-hard" class="diff-btn" onclick="setDifficulty('hard')">صعب</button>
         </div>
@@ -144,7 +144,8 @@
 
         const SHIELD_DURATION_MS = 12000;
 
-        let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -9.5, velocity: 0 };
+        // تم تقليل قوة النطة (lift) لتكون أخف وتحكم أسهل
+        let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -7.5, velocity: 0 };
         let pipes = [];
         let powerClouds = [];
         let bgClouds = [
@@ -165,10 +166,11 @@
         let pipesSinceCloud = 0;
         let hue = 0;
 
+        // ضبط المسافات (gap) حسب مستوى الصعوبة
         const difficultySettings = {
-            easy: { gap: 148, speed: 2, spawnRate: 135 },
-            medium: { gap: 118, speed: 3, spawnRate: 105 },
-            hard: { gap: 96, speed: 4.1, spawnRate: 82 }
+            easy: { gap: 190, speed: 1.8, spawnRate: 150 },
+            medium: { gap: 140, speed: 2.8, spawnRate: 110 },
+            hard: { gap: 105, speed: 4.1, spawnRate: 85 }
         };
 
         function setDifficulty(level) {
@@ -212,7 +214,8 @@
         function update() {
             hue = (hue + 6) % 360;
 
-            bird.let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -7.5, velocity: 0 };
+            bird.velocity += bird.gravity;
+            bird.y += bird.velocity;
 
             // تحريك غيوم الخلفية
             for (const c of bgClouds) {
