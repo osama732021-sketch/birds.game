@@ -125,7 +125,7 @@
         const gameOver = document.getElementById("gameOver");
         const finalScore = document.getElementById("finalScore");
 
-        let bird = { x: 50, y: 150, width: 22, height: 22, gravity: 0.6, lift: -10, velocity: 0 };
+        let bird = { x: 50, y: 150, width: 28, height: 28, gravity: 0.6, lift: -10, velocity: 0 };
         let pipes = [];
         let score = 0;
         let highScore = Number(localStorage.getItem('birdHighScore')) || 0;
@@ -229,16 +229,26 @@
         }
 
         function draw() {
+            // رسم الخلفية
             ctx.fillStyle = "#70c5ce";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            ctx.fillStyle = "#ffd700";
-            ctx.fillRect(bird.x, bird.y, bird.width, bird.height);
+            // رسم العصفور
+            ctx.font = "30px Arial";
+            ctx.fillText("🐦", bird.x, bird.y + 24);
 
+            // رسم الأنابيب بتفاصيلها
             ctx.fillStyle = "#2e8b57";
             for (let i = 0; i < pipes.length; i++) {
-                ctx.fillRect(pipes[i].x, 0, 50, pipes[i].top);
-                ctx.fillRect(pipes[i].x, canvas.height - pipes[i].bottom, 50, pipes[i].bottom);
+                const p = pipes[i];
+                // الأنبوب العلوي
+                ctx.fillRect(p.x, 0, 50, p.top);
+                ctx.fillRect(p.x - 4, p.top - 20, 58, 20); // رأس الأنبوب العلوي
+
+                // الأنبوب السفلي
+                const botY = canvas.height - p.bottom;
+                ctx.fillRect(p.x, botY, 50, p.bottom);
+                ctx.fillRect(p.x - 4, botY, 58, 20); // رأس الأنبوب السفلي
             }
         }
 
