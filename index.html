@@ -212,8 +212,7 @@
         function update() {
             hue = (hue + 6) % 360;
 
-            bird.velocity += bird.gravity;
-            bird.y += bird.velocity;
+            bird.let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -7.5, velocity: 0 };
 
             // تحريك غيوم الخلفية
             for (const c of bgClouds) {
