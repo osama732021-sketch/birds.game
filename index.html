@@ -1,452 +1,262 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>🐦 لعبة تخطي الحواجز</title>
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      touch-action: none;
-    }
-    html, body {
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: #87CEEB;
-      font-family: Arial, sans-serif;
-    }
-    #gameCanvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      display: block;
-      background: #87CEEB;
-      touch-action: none;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة الحواجز</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #70c5ce;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            touch-action: manipulation;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #70c5ce;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #menu, #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+            display: none;
+            width: 82%;
+            max-width: 300px;
+            color: #222;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        button {
+            padding: 10px 16px;
+            font-size: 17px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #4CAF50;
+            color: white;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .diff-btn {
+            background-color: #888;
+            flex: 1;
+            padding: 9px 6px;
+            font-size: 15px;
+        }
+
+        .diff-btn.active {
+            background-color: #1f2937;
+        }
+
+        .play-btn {
+            width: 100%;
+            font-size: 21px;
+            padding: 12px 24px;
+            font-weight: bold;
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none;
+        }
+    </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
 
-    const STORAGE_KEY = 'bird_game_high_score_v1';
+    <div id="scoreBoard">النقاط: 0</div>
+    <canvas id="gameCanvas" width="320" height="480"></canvas>
 
-    let viewWidth = window.innerWidth;
-    let viewHeight = window.innerHeight;
+    <div id="menu">
+        <h1 style="margin-top: 0;">لعبة الحواجز</h1>
+        <p>أعلى نتيجة: <strong id="highScoreText">0</strong></p>
+        <p>اختر مستوى الصعوبة:</p>
+        <div class="difficulty-buttons">
+            <button id="btn-easy" class="diff-btn active" onclick="setDifficulty('easy')">سهل</button>
+            <button id="btn-medium" class="diff-btn" onclick="setDifficulty('medium')">متوسط</button>
+            <button id="btn-hard" class="diff-btn" onclick="setDifficulty('hard')">صعب</button>
+        </div>
+        <button class="play-btn" onclick="startGame()">العب</button>
+    </div>
 
-    const bird = {
-      x: 85,
-      y: 200,
-      radius: 15,
-      velocity: 0,
-      gravity: 0.42,
-      lift: -6.8
-    };
+    <div id="gameOver">
+        <h1 style="margin-top: 0;">انتهت اللعبة!</h1>
+        <p>نقاطك: <strong id="finalScore">0</strong></p>
+        <p>أعلى نتيجة: <strong id="gameOverHighScore">0</strong></p>
+        <button class="play-btn" onclick="startGame()">العب مرة أخرى</button>
+        <button onclick="showMenu()" style="width: 100%; margin-top: 8px; background-color: #555;">القائمة الرئيسية</button>
+    </div>
 
-    let score = 0;
-    let highScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    let isNewBest = false;
-    let gameOver = false;
-    let frame = 0;
-    let lastTime = performance.now();
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreBoard = document.getElementById("scoreBoard");
+        const highScoreText = document.getElementById("highScoreText");
+        const gameOverHighScore = document.getElementById("gameOverHighScore");
+        const menu = document.getElementById("menu");
+        const gameOver = document.getElementById("gameOver");
+        const finalScore = document.getElementById("finalScore");
 
-    const SHIELD_DURATION = 12;
-    let shieldTimeLeft = 0;
-    let cloudThreshold = 7;
-    let pipesSinceLastCloud = 0;
-    let rainbowCloud = null;
+        let bird = { x: 50, y: 150, width: 22, height: 22, gravity: 0.6, lift: -10, velocity: 0 };
+        let pipes = [];
+        let score = 0;
+        let highScore = Number(localStorage.getItem('birdHighScore')) || 0;
+        highScoreText.innerText = highScore;
+        gameOverHighScore.innerText = highScore;
 
-    const bgClouds = [
-      { x: 60,  y: 75,  scale: 0.9,  speed: 0.25 },
-      { x: 230, y: 125, scale: 1.15, speed: 0.18 },
-      { x: 370, y: 65,  scale: 0.75, speed: 0.3 }
-    ];
+        let gameLoop;
+        let isPlaying = false;
+        let difficulty = 'easy';
 
-    let airPuffs = [];
-    let pipes = [];
-    const pipeWidth = 54;
-    // تم تصغير الفراغ هنا
-    const gap = 135;
-    const pipeSpeed = 1.6;
-
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      viewWidth = window.innerWidth;
-      viewHeight = window.innerHeight;
-
-      canvas.width = Math.floor(viewWidth * dpr);
-      canvas.height = Math.floor(viewHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      bird.x = Math.max(52, Math.min(140, viewWidth * 0.22));
-    }
-
-    window.addEventListener('resize', resizeCanvas);
-    window.addEventListener('orientationchange', () => {
-      setTimeout(resizeCanvas, 150);
-    });
-
-    function spawnAirPuff() {
-      for (let i = 0; i < 6; i++) {
-        airPuffs.push({
-          x: bird.x - 8 + (Math.random() * 18 - 9),
-          y: bird.y + bird.radius + 2 + (Math.random() * 6),
-          vx: (Math.random() - 0.5) * 1.6 - 0.4,
-          vy: 1.2 + Math.random() * 1.8,
-          r: 4 + Math.random() * 4,
-          alpha: 0.75,
-          isBlue: Math.random() > 0.55
-        });
-      }
-    }
-
-    function createPipe() {
-      const minTop = 30;
-      const maxTop = Math.max(minTop + 20, viewHeight - gap - 45);
-      const top = Math.random() * (maxTop - minTop) + minTop;
-      const pipe = { x: viewWidth, top, passed: false };
-
-      if (
-        shieldTimeLeft <= 0 &&
-        !rainbowCloud &&
-        pipesSinceLastCloud >= cloudThreshold
-      ) {
-        rainbowCloud = {
-          x: pipe.x + pipeWidth / 2,
-          y: top + gap / 2,
-          radius: 20,
-          phase: 0
+        const difficultySettings = {
+            easy: { gap: 145, speed: 2, spawnRate: 130 },
+            medium: { gap: 115, speed: 3, spawnRate: 100 },
+            hard: { gap: 92, speed: 4.2, spawnRate: 78 }
         };
-        pipesSinceLastCloud = 0;
-      }
 
-      return pipe;
-    }
-
-    function resetGame() {
-      resizeCanvas();
-      bird.y = viewHeight * 0.4;
-      bird.velocity = 0;
-      score = 0;
-      isNewBest = false;
-      gameOver = false;
-      frame = 0;
-      shieldTimeLeft = 0;
-      cloudThreshold = 7;
-      pipesSinceLastCloud = 0;
-      rainbowCloud = null;
-      airPuffs = [];
-      pipes = [createPipe()];
-      lastTime = performance.now();
-      requestAnimationFrame(loop);
-    }
-
-    function jump() {
-      if (!gameOver) {
-        bird.velocity = bird.lift;
-        spawnAirPuff();
-      } else {
-        resetGame();
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        jump();
-      }
-    });
-
-    canvas.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      jump();
-    });
-
-    function drawCloudShape(cx, cy, scale, fillStyle, strokeStyle) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(scale, scale);
-      ctx.beginPath();
-      ctx.arc(-18, 4, 14, 0, Math.PI * 2);
-      ctx.arc(-4, -6, 18, 0, Math.PI * 2);
-      ctx.arc(14, -2, 15, 0, Math.PI * 2);
-      ctx.arc(24, 6, 11, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.fillStyle = fillStyle;
-      ctx.fill();
-      if (strokeStyle) {
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = strokeStyle;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function drawBackgroundClouds() {
-      bgClouds.forEach(c => {
-        drawCloudShape(c.x, c.y, c.scale, 'rgba(255,255,255,0.85)');
-      });
-    }
-
-    function drawAirPuffs() {
-      airPuffs.forEach(p => {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.isBlue ? '#D0EBFF' : '#FFFFFF';
-        ctx.fill();
-        ctx.restore();
-      });
-    }
-
-    function drawSinglePipe(x, y, w, h, isTop) {
-      const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-      grad.addColorStop(0, '#2b8a3e');
-      grad.addColorStop(0.3, '#51cf66');
-      grad.addColorStop(0.7, '#2f9e44');
-      grad.addColorStop(1, '#1b4332');
-
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, y, w, h);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#143624';
-      ctx.strokeRect(x, y, w, h);
-
-      const capH = 22;
-      const capW = w + 10;
-      const capX = x - 5;
-      const capY = isTop ? y + h - capH : y;
-
-      ctx.fillStyle = grad;
-      ctx.fillRect(capX, capY, capW, capH);
-      ctx.strokeRect(capX, capY, capW, capH);
-    }
-
-    function drawPipes() {
-      pipes.forEach(pipe => {
-        drawSinglePipe(pipe.x, 0, pipeWidth, pipe.top, true);
-        const bottomY = pipe.top + gap;
-        drawSinglePipe(pipe.x, bottomY, pipeWidth, Math.max(0, viewHeight - bottomY), false);
-      });
-    }
-
-    function drawRainbowCloud() {
-      if (!rainbowCloud) return;
-      const hue = (frame * 6) % 360;
-      const bobY = rainbowCloud.y + Math.sin(frame * 0.12) * 5;
-
-      ctx.save();
-      ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
-      ctx.shadowBlur = 18;
-      drawCloudShape(
-        rainbowCloud.x,
-        bobY,
-        1.1,
-        `hsl(${hue}, 95%, 72%)`,
-        '#ffffff'
-      );
-      ctx.restore();
-    }
-
-    function drawBird() {
-      ctx.save();
-      ctx.translate(bird.x, bird.y);
-
-      if (shieldTimeLeft > 0) {
-        const hue = (frame * 8) % 360;
-        ctx.beginPath();
-        ctx.arc(0, 0, bird.radius + 10, 0, Math.PI * 2);
-        ctx.strokeStyle = `hsla(${hue}, 100%, 60%, 0.9)`;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      }
-
-      const angle = Math.max(-0.45, Math.min(0.8, bird.velocity * 0.06));
-      ctx.rotate(angle);
-
-      ctx.beginPath();
-      ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFD43B';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#333';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(-2, 5, 10, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFF3BF';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(6, -4, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(7.2, -4, 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = '#000';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(13, -1);
-      ctx.lineTo(22, 2);
-      ctx.lineTo(13, 6);
-      ctx.closePath();
-      ctx.fillStyle = '#F76707';
-      ctx.fill();
-
-      const wingOffset = Math.sin(frame * 0.35) * 4;
-      ctx.beginPath();
-      ctx.ellipse(-4, 2 + wingOffset, 8, 4.5, -0.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#FAB005';
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    function update(dt) {
-      bgClouds.forEach(c => {
-        c.x -= c.speed;
-        if (c.x < -60) c.x = viewWidth + 60;
-      });
-
-      airPuffs.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.r += 0.25;
-        p.alpha -= 0.035;
-      });
-      airPuffs = airPuffs.filter(p => p.alpha > 0);
-
-      if (gameOver) return;
-      frame++;
-
-      if (shieldTimeLeft > 0) {
-        shieldTimeLeft = Math.max(0, shieldTimeLeft - dt);
-      }
-
-      bird.velocity += bird.gravity;
-      bird.y += bird.velocity;
-
-      pipes.forEach(pipe => {
-        pipe.x -= pipeSpeed;
-      });
-
-      if (rainbowCloud) {
-        rainbowCloud.x -= pipeSpeed;
-        const dx = bird.x - rainbowCloud.x;
-        const dy = bird.y - rainbowCloud.y;
-        if (Math.hypot(dx, dy) < bird.radius + rainbowCloud.radius) {
-          shieldTimeLeft = SHIELD_DURATION;
-          cloudThreshold += 1;
-          pipesSinceLastCloud = 0;
-          rainbowCloud = null;
-        } else if (rainbowCloud.x < -40) {
-          rainbowCloud = null;
+        function setDifficulty(level) {
+            difficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${level}`).classList.add('active');
         }
-      }
 
-      if (pipes[pipes.length - 1].x < viewWidth - 210) {
-        pipes.push(createPipe());
-      }
-
-      if (pipes[0].x + pipeWidth < 0) {
-        pipes.shift();
-        score++;
-        if (score > highScore) {
-          highScore = score;
-          isNewBest = true;
-          localStorage.setItem(STORAGE_KEY, String(highScore));
+        function showMenu() {
+            clearInterval(gameLoop);
+            isPlaying = false;
+            gameOver.style.display = "none";
+            highScoreText.innerText = highScore;
+            menu.style.display = "block";
         }
-        if (shieldTimeLeft <= 0 && !rainbowCloud) {
-          pipesSinceLastCloud++;
-        }
-      }
 
-      if (shieldTimeLeft <= 0) {
-        const hitRadius = Math.max(4, bird.radius - 3);
-        pipes.forEach(pipe => {
-          const hitX = bird.x + hitRadius > pipe.x && bird.x - hitRadius < pipe.x + pipeWidth;
-          const hitY = bird.y - hitRadius < pipe.top || bird.y + hitRadius > pipe.top + gap;
-          if (hitX && hitY) gameOver = true;
+        function startGame() {
+            bird.y = 150;
+            bird.velocity = 0;
+            pipes = [];
+            score = 0;
+            scoreBoard.innerText = "النقاط: " + score;
+            menu.style.display = "none";
+            gameOver.style.display = "none";
+            isPlaying = true;
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(update, 20);
+        }
+
+        function update() {
+            bird.velocity += bird.gravity;
+            bird.y += bird.velocity;
+
+            const current = difficultySettings[difficulty];
+            if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - current.spawnRate) {
+                const pipeHeight = Math.floor(Math.random() * (canvas.height - current.gap - 100)) + 50;
+                pipes.push({
+                    x: canvas.width,
+                    top: pipeHeight,
+                    bottom: canvas.height - pipeHeight - current.gap,
+                    passed: false
+                });
+            }
+
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                pipes[i].x -= current.speed;
+
+                if (
+                    bird.x < pipes[i].x + 50 &&
+                    bird.x + bird.width > pipes[i].x &&
+                    (bird.y < pipes[i].top || bird.y + bird.height > canvas.height - pipes[i].bottom)
+                ) {
+                    endGame();
+                    return;
+                }
+
+                if (!pipes[i].passed && pipes[i].x < bird.x) {
+                    score++;
+                    pipes[i].passed = true;
+                    scoreBoard.innerText = "النقاط: " + score;
+                }
+
+                if (pipes[i].x + 50 < 0) {
+                    pipes.splice(i, 1);
+                }
+            }
+
+            if (bird.y + bird.height > canvas.height || bird.y < 0) {
+                endGame();
+                return;
+            }
+
+            draw();
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(gameLoop);
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('birdHighScore', highScore);
+            }
+            highScoreText.innerText = highScore;
+            gameOverHighScore.innerText = highScore;
+            finalScore.innerText = score;
+            gameOver.style.display = "block";
+        }
+
+        function draw() {
+            ctx.fillStyle = "#70c5ce";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#ffd700";
+            ctx.fillRect(bird.x, bird.y, bird.width, bird.height);
+
+            ctx.fillStyle = "#2e8b57";
+            for (let i = 0; i < pipes.length; i++) {
+                ctx.fillRect(pipes[i].x, 0, 50, pipes[i].top);
+                ctx.fillRect(pipes[i].x, canvas.height - pipes[i].bottom, 50, pipes[i].bottom);
+            }
+        }
+
+        window.addEventListener("touchstart", function () {
+            if (isPlaying) {
+                bird.velocity = bird.lift;
+            }
+        }, { passive: true });
+
+        window.addEventListener("keydown", function (e) {
+            if (e.code === "Space" && isPlaying) {
+                e.preventDefault();
+                bird.velocity = bird.lift;
+            }
         });
-      }
 
-      if (bird.y + bird.radius > viewHeight || bird.y - bird.radius < 0) {
-        gameOver = true;
-      }
-    }
-
-    function drawHUD() {
-      ctx.fillStyle = '#000';
-      ctx.font = 'bold 20px Arial';
-      ctx.textAlign = 'right';
-      ctx.fillText('النقاط: ' + score, viewWidth - 12, 30);
-
-      ctx.font = '14px Arial';
-      ctx.fillText('الأعلى: ' + highScore, viewWidth - 12, 52);
-
-      if (shieldTimeLeft > 0) {
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#d9480f';
-        ctx.font = 'bold 18px Arial';
-        ctx.fillText('الدرع: ' + shieldTimeLeft.toFixed(1) + ' ث', 12, 30);
-      }
-    }
-
-    function drawGameOver() {
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(0, 0, viewWidth, viewHeight);
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 30px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('انتهت اللعبة!', viewWidth / 2, viewHeight / 2 - 48);
-
-      ctx.font = '20px Arial';
-      ctx.fillText('نقاطك الآن: ' + score, viewWidth / 2, viewHeight / 2 - 8);
-      ctx.fillText('أعلى مجموع: ' + highScore, viewWidth / 2, viewHeight / 2 + 24);
-
-      if (isNewBest && score > 0) {
-        ctx.fillStyle = '#ffd43b';
-        ctx.font = 'bold 18px Arial';
-        ctx.fillText('🎉 رقم قياسي جديد!', viewWidth / 2, viewHeight / 2 + 54);
-      }
-
-      ctx.fillStyle = '#fff';
-      ctx.font = '17px Arial';
-      ctx.fillText('اضغط المسافة أو انقر لإعادة اللعب', viewWidth / 2, viewHeight / 2 + 88);
-    }
-
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
-      lastTime = now;
-
-      ctx.clearRect(0, 0, viewWidth, viewHeight);
-      drawBackgroundClouds();
-      drawPipes();
-      drawRainbowCloud();
-      drawAirPuffs();
-      drawBird();
-      drawHUD();
-      update(dt);
-
-      if (gameOver) {
-        drawGameOver();
-      } else {
-        requestAnimationFrame(loop);
-      }
-    }
-
-    resetGame();
-  </script>
+        draw();
+        menu.style.display = "block";
+    </script>
 </body>
 </html>
