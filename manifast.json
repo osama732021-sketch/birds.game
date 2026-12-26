@@ -1,0 +1,15 @@
+{
+  "name": "لعبة تخطي الحواجز",
+  "short_name": "تخطي الحواجز",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#87CEEB",
+  "theme_color": "#87CEEB",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
