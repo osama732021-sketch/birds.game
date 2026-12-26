@@ -20,6 +20,19 @@
             margin: 0 auto;
             background-color: #70c5ce;
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            transition: box-shadow 0.25s ease;
+        }
+
+        body.hacker-mode {
+            background-color: #030a05;
+        }
+
+        body.hacker-mode #gameCanvas {
+            box-shadow: 0 0 28px rgba(0, 255, 102, 0.55);
+        }
+
+        body.hacker-warning #gameCanvas {
+            box-shadow: 0 0 28px rgba(255, 193, 7, 0.75);
         }
 
         #menu, #gameOver {
@@ -89,6 +102,12 @@
             pointer-events: none;
         }
 
+        body.hacker-mode #scoreBoard {
+            color: #00ff66;
+            font-family: "Courier New", monospace;
+            text-shadow: 0 0 10px rgba(0, 255, 102, 0.85);
+        }
+
         #muteBtn {
             position: absolute;
             top: 12px;
@@ -116,14 +135,25 @@
             top: 46px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
-            color: #fff;
-            background: rgba(0, 0, 0, 0.55);
+            color: #00ff66;
+            font-family: "Courier New", monospace;
+            background: rgba(0, 20, 8, 0.88);
+            border: 1px solid rgba(0, 255, 102, 0.75);
             padding: 4px 12px;
             border-radius: 999px;
             display: none;
             pointer-events: none;
+            box-shadow: 0 0 12px rgba(0, 255, 102, 0.35);
+            transition: opacity 0.12s ease;
+        }
+
+        #shieldTimer.warning {
+            color: #ffeb3b;
+            border-color: rgba(255, 235, 59, 0.9);
+            background: rgba(40, 24, 0, 0.92);
+            box-shadow: 0 0 14px rgba(255, 193, 7, 0.55);
         }
     </style>
 </head>
@@ -131,7 +161,7 @@
 
     <button id="muteBtn" type="button" aria-label="كتم أو تشغيل الصوت" title="كتم / تشغيل الصوت">🔊</button>
     <div id="scoreBoard">النقاط: 0</div>
-    <div id="shieldTimer">وضع الهكر: 12.0s</div>
+    <div id="shieldTimer">ROOT // 12.0s</div>
     <canvas id="gameCanvas" width="320" height="480"></canvas>
 
     <div id="menu">
@@ -167,7 +197,13 @@
         const finalScore = document.getElementById("finalScore");
 
         const SHIELD_DURATION_MS = 12000;
+        const WARNING_THRESHOLD_MS = 3000;
         const PIPES_REQUIRED_FOR_CLOUD = 10;
+
+        // مصفوفة مطر الهكر (Matrix)
+        const matrixChars = "01アイウエオカキクケコ<>/#$*";
+        const matrixCols = Math.floor(canvas.width / 16);
+        let matrixDrops = Array.from({ length: matrixCols }, () => Math.random() * (canvas.height / 16));
 
         // نظام صوت خفيف بـ Web Audio API مع حفظ حالة الكتم
         let isMuted = localStorage.getItem('birdMuted') === 'true';
@@ -275,6 +311,11 @@
             hard: { gap: 105, speed: 4.1, spawnRate: 85 }
         };
 
+        function syncHackerUi(active, warning = false) {
+            document.body.classList.toggle("hacker-mode", active);
+            document.body.classList.toggle("hacker-warning", active && warning);
+        }
+
         function setDifficulty(level) {
             difficulty = level;
             document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
@@ -289,6 +330,9 @@
             pendingCloudSpawn = false;
             pipesSinceShieldEnd = 0;
             shieldTimerEl.style.display = "none";
+            shieldTimerEl.classList.remove("warning");
+            shieldTimerEl.style.opacity = "1";
+            syncHackerUi(false, false);
             gameOver.style.display = "none";
             highScoreText.innerText = highScore;
             menu.style.display = "block";
@@ -309,6 +353,9 @@
             score = 0;
             scoreBoard.innerText = "النقاط: 0";
             shieldTimerEl.style.display = "none";
+            shieldTimerEl.classList.remove("warning");
+            shieldTimerEl.style.opacity = "1";
+            syncHackerUi(false, false);
             menu.style.display = "none";
             gameOver.style.display = "none";
             isPlaying = true;
@@ -316,8 +363,12 @@
             gameLoop = setInterval(update, 20);
         }
 
+        function getRemainingShieldMs() {
+            return Math.max(0, shieldUntil - Date.now());
+        }
+
         function hasShield() {
-            return Date.now() < shieldUntil;
+            return getRemainingShieldMs() > 0;
         }
 
         function update() {
@@ -326,7 +377,10 @@
             bird.velocity += bird.gravity;
             bird.y += bird.velocity;
 
-            const immune = hasShield();
+            const remainingMs = getRemainingShieldMs();
+            const immune = remainingMs > 0;
+            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
+            syncHackerUi(immune, isWarning);
 
             if (wasShieldActive && !immune) {
                 pipesSinceShieldEnd = 0;
@@ -337,6 +391,15 @@
             for (const c of bgClouds) {
                 c.x -= c.speed;
                 if (c.x < -70) c.x = canvas.width + 50;
+            }
+
+            if (immune) {
+                for (let i = 0; i < matrixDrops.length; i++) {
+                    matrixDrops[i] += 0.65;
+                    if (matrixDrops[i] * 16 > canvas.height && Math.random() > 0.94) {
+                        matrixDrops[i] = 0;
+                    }
+                }
             }
 
             for (let i = windParticles.length - 1; i >= 0; i--) {
@@ -385,6 +448,7 @@
                     wasShieldActive = true;
                     pendingCloudSpawn = false;
                     pipesSinceShieldEnd = 0;
+                    syncHackerUi(true, false);
                     sfxHackerOn();
                 }
 
@@ -440,11 +504,20 @@
             }
 
             if (immune) {
-                const leftSec = ((shieldUntil - Date.now()) / 1000).toFixed(1);
+                const leftSec = (remainingMs / 1000).toFixed(1);
                 shieldTimerEl.style.display = "block";
-                shieldTimerEl.textContent = `وضع الهكر: ${leftSec}s`;
+                shieldTimerEl.textContent = `ROOT // ${leftSec}s`;
+                shieldTimerEl.classList.toggle("warning", isWarning);
+                if (isWarning) {
+                    const blink = 0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014));
+                    shieldTimerEl.style.opacity = blink.toFixed(2);
+                } else {
+                    shieldTimerEl.style.opacity = "1";
+                }
             } else {
                 shieldTimerEl.style.display = "none";
+                shieldTimerEl.classList.remove("warning");
+                shieldTimerEl.style.opacity = "1";
             }
 
             draw();
@@ -457,6 +530,9 @@
             pendingCloudSpawn = false;
             pipesSinceShieldEnd = 0;
             shieldTimerEl.style.display = "none";
+            shieldTimerEl.classList.remove("warning");
+            shieldTimerEl.style.opacity = "1";
+            syncHackerUi(false, false);
             clearInterval(gameLoop);
             sfxGameOver();
             if (score > highScore) {
@@ -488,17 +564,85 @@
             ctx.restore();
         }
 
-        function drawPipe(x, y, w, h, isTop) {
+        function drawHackerScreen(immune, isWarning) {
+            ctx.fillStyle = "#030c06";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // شبكة رقمية خفيفة
+            ctx.save();
+            ctx.strokeStyle = isWarning ? "rgba(255, 193, 7, 0.14)" : "rgba(0, 255, 102, 0.11)";
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += 24) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= canvas.height; y += 24) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // مطر الماتريكس مع وميض تحذيري في آخر 3 ثوانٍ
+            const pulse = isWarning ? (0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014))) : 1;
+            ctx.save();
+            ctx.font = "bold 15px 'Courier New', monospace";
+            for (let i = 0; i < matrixDrops.length; i++) {
+                const char = matrixChars[Math.floor((Date.now() / 80 + i * 7) % matrixChars.length)];
+                const x = i * 16;
+                const y = matrixDrops[i] * 16;
+                if (isWarning) {
+                    ctx.fillStyle = i % 3 === 0
+                        ? `rgba(255, 235, 59, ${pulse})`
+                        : `rgba(255, 152, 0, ${0.45 * pulse})`;
+                } else {
+                    ctx.fillStyle = i % 3 === 0 ? "#b9ffcf" : "rgba(0, 255, 102, 0.52)";
+                }
+                ctx.fillText(char, x, y);
+            }
+            ctx.restore();
+
+            // إطار هكر وامض
+            ctx.save();
+            ctx.strokeStyle = isWarning
+                ? `rgba(255, 193, 7, ${0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.016))})`
+                : `hsla(${135 + Math.sin(Date.now() * 0.015) * 25}, 100%, 55%, 0.75)`;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+            ctx.font = "bold 11px 'Courier New', monospace";
+            ctx.fillStyle = isWarning
+                ? `rgba(255, 235, 59, ${0.45 + 0.55 * Math.abs(Math.sin(Date.now() * 0.016))})`
+                : "rgba(0, 255, 102, 0.75)";
+            ctx.fillText(immune ? (isWarning ? "BYPASS_EXPIRING!" : "SYSTEM_BYPASS: ACTIVE") : "", 12, canvas.height - 12);
+            ctx.restore();
+        }
+
+        function drawPipe(x, y, w, h, isTop, hackerMode, isWarning) {
             const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-            grad.addColorStop(0, "#1b5e20");
-            grad.addColorStop(0.35, "#66bb6a");
-            grad.addColorStop(0.7, "#2e7d32");
-            grad.addColorStop(1, "#144318");
+            if (hackerMode && isWarning) {
+                grad.addColorStop(0, "#2d1a00");
+                grad.addColorStop(0.4, "#ffca28");
+                grad.addColorStop(0.75, "#ef6c00");
+                grad.addColorStop(1, "#1a0e00");
+            } else if (hackerMode) {
+                grad.addColorStop(0, "#042412");
+                grad.addColorStop(0.4, "#00ff66");
+                grad.addColorStop(0.75, "#0b6e32");
+                grad.addColorStop(1, "#021409");
+            } else {
+                grad.addColorStop(0, "#1b5e20");
+                grad.addColorStop(0.35, "#66bb6a");
+                grad.addColorStop(0.7, "#2e7d32");
+                grad.addColorStop(1, "#144318");
+            }
 
             ctx.fillStyle = grad;
             ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = "#0d3311";
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = hackerMode ? (isWarning ? "#ffeb3b" : "#00ff66") : "#0d3311";
+            ctx.lineWidth = hackerMode ? 1.5 : 2;
             ctx.strokeRect(x, y, w, h);
 
             const capH = 20;
@@ -511,8 +655,7 @@
             ctx.strokeRect(capX, capY, capW, capH);
         }
 
-        function drawBird() {
-            const immune = hasShield();
+        function drawBird(immune, isWarning) {
             const tilt = Math.max(-0.45, Math.min(0.7, bird.velocity * 0.06));
 
             ctx.save();
@@ -521,24 +664,24 @@
 
             if (immune) {
                 ctx.beginPath();
-                ctx.arc(0, 0, bird.radius + 7, 0, Math.PI * 2);
-                ctx.strokeStyle = `hsl(${hue}, 100%, 55%)`;
-                ctx.lineWidth = 3.5;
+                ctx.arc(0, 0, bird.radius + 9, 0, Math.PI * 2);
+                ctx.strokeStyle = isWarning ? "#ffeb3b" : "#00ff66";
+                ctx.lineWidth = 3;
                 ctx.stroke();
             }
 
             ctx.beginPath();
             ctx.ellipse(0, 0, 16, 13, 0, 0, Math.PI * 2);
-            ctx.fillStyle = immune ? `hsl(${hue}, 95%, 60%)` : "#ffd54f";
+            ctx.fillStyle = immune ? (isWarning ? "#ffd54f" : "#00e676") : "#ffd54f";
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = "#5d4037";
+            ctx.strokeStyle = immune ? (isWarning ? "#5d4037" : "#003816") : "#5d4037";
             ctx.stroke();
 
             const wingOffset = Math.sin(Date.now() * 0.025) * 3;
             ctx.beginPath();
             ctx.ellipse(-3, 2 + wingOffset, 7, 4.5, -0.2, 0, Math.PI * 2);
-            ctx.fillStyle = "#fff8e1";
+            ctx.fillStyle = immune ? (isWarning ? "#fff8e1" : "#b9ffcf") : "#fff8e1";
             ctx.fill();
             ctx.stroke();
 
@@ -556,7 +699,7 @@
             ctx.lineTo(23, 2);
             ctx.lineTo(14, 6);
             ctx.closePath();
-            ctx.fillStyle = "#ff7043";
+            ctx.fillStyle = immune ? (isWarning ? "#ff7043" : "#00ffaa") : "#ff7043";
             ctx.fill();
             ctx.stroke();
 
@@ -564,20 +707,30 @@
         }
 
         function draw() {
-            const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            sky.addColorStop(0, "#56b8c4");
-            sky.addColorStop(1, "#a7e2e7");
-            ctx.fillStyle = sky;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const remainingMs = getRemainingShieldMs();
+            const immune = remainingMs > 0;
+            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
 
-            for (const c of bgClouds) {
-                drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
+            if (immune) {
+                drawHackerScreen(immune, isWarning);
+            } else {
+                const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                sky.addColorStop(0, "#56b8c4");
+                sky.addColorStop(1, "#a7e2e7");
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                for (const c of bgClouds) {
+                    drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
+                }
             }
 
             for (const wp of windParticles) {
                 ctx.save();
                 ctx.globalAlpha = wp.alpha;
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+                ctx.strokeStyle = immune
+                    ? (isWarning ? "rgba(255, 235, 59, 0.9)" : "rgba(0, 255, 102, 0.85)")
+                    : "rgba(255, 255, 255, 0.8)";
                 ctx.lineWidth = 2;
                 ctx.lineCap = "round";
                 ctx.beginPath();
@@ -588,15 +741,15 @@
             }
 
             for (const p of pipes) {
-                drawPipe(p.x, 0, 50, p.top, true);
-                drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false);
+                drawPipe(p.x, 0, 50, p.top, true, immune, isWarning);
+                drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false, immune, isWarning);
             }
 
             for (const pc of powerClouds) {
                 drawCloudShape(pc.x, pc.y, 0.95, `hsl(${hue}, 95%, 60%)`, "#ffffff");
             }
 
-            drawBird();
+            drawBird(immune, isWarning);
         }
 
         function flap(e) {
