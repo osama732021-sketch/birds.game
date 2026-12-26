@@ -144,10 +144,11 @@
 
         const SHIELD_DURATION_MS = 12000;
 
-        // تم تقليل قوة النطة (lift) لتكون أخف وتحكم أسهل
-        let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -7.5, velocity: 0 };
+        // تم تقليل قوة النطة (lift) إلى -6.5 لتكون أهدى وأسهل في التحكم
+        let bird = { x: 64, y: 180, radius: 14, gravity: 0.55, lift: -6.5, velocity: 0 };
         let pipes = [];
         let powerClouds = [];
+        let windParticles = [];
         let bgClouds = [
             { x: 30, y: 70, scale: 0.8, speed: 0.4 },
             { x: 180, y: 120, scale: 1.0, speed: 0.55 },
@@ -166,10 +167,9 @@
         let pipesSinceCloud = 0;
         let hue = 0;
 
-        // ضبط المسافات (gap) حسب مستوى الصعوبة
         const difficultySettings = {
-            easy: { gap: 190, speed: 1.8, spawnRate: 150 },
-            medium: { gap: 140, speed: 2.8, spawnRate: 110 },
+            easy: { gap: 195, speed: 1.8, spawnRate: 155 },
+            medium: { gap: 145, speed: 2.8, spawnRate: 115 },
             hard: { gap: 105, speed: 4.1, spawnRate: 85 }
         };
 
@@ -195,6 +195,7 @@
             bird.velocity = 0;
             pipes = [];
             powerClouds = [];
+            windParticles = [];
             pipesSinceCloud = 0;
             shieldUntil = 0;
             score = 0;
@@ -221,6 +222,18 @@
             for (const c of bgClouds) {
                 c.x -= c.speed;
                 if (c.x < -70) c.x = canvas.width + 50;
+            }
+
+            // تحديث وتحريك جزيئات الهواء (Wind Particles)
+            for (let i = windParticles.length - 1; i >= 0; i--) {
+                const wp = windParticles[i];
+                wp.x -= wp.speed;
+                wp.y += Math.sin(wp.angle) * 0.5;
+                wp.angle += 0.1;
+                wp.alpha -= 0.02;
+                if (wp.alpha <= 0) {
+                    windParticles.splice(i, 1);
+                }
             }
 
             const current = difficultySettings[difficulty];
@@ -289,7 +302,7 @@
                 }
             }
 
-            // حدود الشاشة: تحت الحصانة يرتد بلطف بدل الموت
+            // حدود الشاشة
             if (bird.y + bird.radius > canvas.height) {
                 if (immune) {
                     bird.y = canvas.height - bird.radius;
@@ -442,6 +455,20 @@
                 drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
             }
 
+            // رسم تأثير الهواء بعد كل قفزة
+            for (const wp of windParticles) {
+                ctx.save();
+                ctx.globalAlpha = wp.alpha;
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(wp.x, wp.y);
+                ctx.lineTo(wp.x - wp.length, wp.y);
+                ctx.stroke();
+                ctx.restore();
+            }
+
             // الأنابيب
             for (const p of pipes) {
                 drawPipe(p.x, 0, 50, p.top, true);
@@ -460,6 +487,17 @@
         function flap() {
             if (isPlaying) {
                 bird.velocity = bird.lift;
+                // توليد خطوط هواء خلف العصفور عند كل قفزة
+                for (let i = 0; i < 4; i++) {
+                    windParticles.push({
+                        x: bird.x - 10 - Math.random() * 15,
+                        y: bird.y - 5 + Math.random() * 10,
+                        speed: 1.5 + Math.random() * 2,
+                        length: 8 + Math.random() * 8,
+                        angle: Math.random() * Math.PI * 2,
+                        alpha: 0.8
+                    });
+                }
             }
         }
 
