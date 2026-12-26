@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لعبة تخطي الحواجز</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      padding: 16px;
+    }
+    .hud {
+      display: flex;
+      gap: 20px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    canvas {
+      background: linear-gradient(to bottom, #0284c7, #38bdf8 78%, #1e293b 78%);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      max-width: 100%;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    .hint {
+      font-size: 14px;
+      color: #cbd5e1;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div>النقاط: <span id="score">0</span></div>
+    <div>الأعلى: <span id="best">0</span></div>
+  </div>
+
+  <canvas id="game" width="420" height="520"></canvas>
+  <div class="hint">اضغط أو المس الشاشة أو استخدم Space للقفز وتخطي الحواجز</div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+
+    const groundY = canvas.height - 90;
+    let bestScore = Number(localStorage.getItem("hurdles_best") || 0);
+    bestEl.textContent = bestScore;
+
+    const player = {
+      x: 70,
+      y: groundY - 40,
+      w: 36,
+      h: 40,
+      vy: 0,
+      gravity: 0.65,
+      jumpPower: -13.5,
+      grounded: true
+    };
+
+    let obstacles = [];
+    let score = 0;
+    let speed = 4.2;
+    let spawnCooldown = 0;
+    let gameOver = false;
+
+    function resetGame() {
+      obstacles = [];
+      score = 0;
+      speed = 4.2;
+      spawnCooldown = 45;
+      gameOver = false;
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.grounded = true;
+      scoreEl.textContent = score;
+    }
+
+    function jump() {
+      if (gameOver) {
+        resetGame();
+        return;
+      }
+      if (player.grounded) {
+        player.vy = player.jumpPower;
+        player.grounded = false;
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      jump();
+    });
+
+    function spawnObstacle() {
+      const tall = Math.random() > 0.65;
+      const w = tall ? 28 : 34;
+      const h = tall ? 64 : 42;
+      obstacles.push({
+        x: canvas.width + 10,
+        y: groundY - h,
+        w,
+        h,
+        passed: false
+      });
+    }
+
+    function isColliding(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // الأرضية
+      ctx.fillStyle = "#16a34a";
+      ctx.fillRect(0, groundY, canvas.width, 12);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(0, groundY + 12, canvas.width, canvas.height - groundY - 12);
+
+      if (!gameOver) {
+        // فيزياء اللاعب
+        player.vy += player.gravity;
+        player.y += player.vy;
+        if (player.y >= groundY - player.h) {
+          player.y = groundY - player.h;
+          player.vy = 0;
+          player.grounded = true;
+        }
+
+        // توليد الحواجز
+        spawnCooldown -= 1;
+        if (spawnCooldown <= 0) {
+          spawnObstacle();
+          spawnCooldown = Math.floor(58 + Math.random() * 48);
+        }
+
+        // تحديث الحواجز
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          obs.x -= speed;
+
+          if (!obs.passed && obs.x + obs.w < player.x) {
+            obs.passed = true;
+            score += 1;
+            scoreEl.textContent = score;
+            speed = Math.min(9.5, 4.2 + score * 0.14);
+            if (score > bestScore) {
+              bestScore = score;
+              bestEl.textContent = bestScore;
+              localStorage.setItem("hurdles_best", String(bestScore));
+            }
+          }
+
+          if (isColliding(player, obs)) {
+            gameOver = true;
+          }
+
+          if (obs.x + obs.w < -20) {
+            obstacles.splice(i, 1);
+          }
+        }
+      }
+
+      // رسم اللاعب
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(player.x + 22, player.y + 8, 6, 6);
+
+      // رسم الحواجز
+      for (const obs of obstacles) {
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.fillStyle = "#fecaca";
+        ctx.fillRect(obs.x, obs.y, obs.w, 8);
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 28px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("اصطدمت بحاجز!", canvas.width / 2, canvas.height / 2 - 22);
+        ctx.font = "20px system-ui, sans-serif";
+        ctx.fillText(`نقاطك: ${score}`, canvas.width / 2, canvas.height / 2 + 12);
+        ctx.font = "16px system-ui, sans-serif";
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillText("اضغط أو المس لإعادة اللعب", canvas.width / 2, canvas.height / 2 + 46);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
