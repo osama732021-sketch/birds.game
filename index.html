@@ -2,23 +2,29 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>🐦 لعبة تخطي الحواجز</title>
   <style>
-    html, body {
+    *, *::before, *::after {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
+      touch-action: none;
+    }
+    html, body {
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
       background: #87CEEB;
       font-family: Arial, sans-serif;
-      touch-action: none;
     }
-    canvas {
-      display: block;
+    #gameCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
       width: 100vw;
       height: 100vh;
+      display: block;
       background: #87CEEB;
       touch-action: none;
     }
@@ -26,7 +32,6 @@
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
-
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -52,34 +57,26 @@
     let frame = 0;
     let lastTime = performance.now();
 
-    // منطق الغيمة المتغيرة الألوان والدرع
-    const SHIELD_DURATION = 12; // ثواني
+    const SHIELD_DURATION = 12;
     let shieldTimeLeft = 0;
     let cloudThreshold = 7;
     let pipesSinceLastCloud = 0;
-    let rainbowCloud = null; // { x, y, radius, phase }
+    let rainbowCloud = null;
 
-    // غيوم الخلفية
     const bgClouds = [
       { x: 60,  y: 75,  scale: 0.9,  speed: 0.25 },
       { x: 230, y: 125, scale: 1.15, speed: 0.18 },
       { x: 370, y: 65,  scale: 0.75, speed: 0.3 }
     ];
 
-    // نفثات الهواء أسفل العصفور
     let airPuffs = [];
-
-    // الأنابيب
     let pipes = [];
     const pipeWidth = 54;
     const gap = 165;
     const pipeSpeed = 1.6;
 
     function resizeCanvas() {
-      const prevW = viewWidth || window.innerWidth;
-      const prevH = viewHeight || window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
       viewWidth = window.innerWidth;
       viewHeight = window.innerHeight;
 
@@ -88,22 +85,12 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       bird.x = Math.max(52, Math.min(140, viewWidth * 0.22));
-      if (prevH > 0) {
-        const ratioY = viewHeight / prevH;
-        bird.y = Math.max(bird.radius + 4, Math.min(viewHeight - bird.radius - 4, bird.y * ratioY));
-        if (rainbowCloud) {
-          rainbowCloud.y = Math.max(40, Math.min(viewHeight - 40, rainbowCloud.y * ratioY));
-        }
-      }
-
-      if (prevW > 0 && viewWidth > prevW) {
-        bgClouds.forEach(c => {
-          if (c.x > viewWidth + 80) c.x = viewWidth + 60;
-        });
-      }
     }
 
     window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 150);
+    });
 
     function spawnAirPuff() {
       for (let i = 0; i < 6; i++) {
@@ -175,6 +162,7 @@
         jump();
       }
     });
+
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       jump();
