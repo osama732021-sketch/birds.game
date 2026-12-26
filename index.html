@@ -2,35 +2,39 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🐦 لعبة تخطي الحواجز</title>
   <style>
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: #87CEEB;
-      text-align: center;
       font-family: Arial, sans-serif;
+      touch-action: none;
     }
     canvas {
-      background: #87CEEB;
       display: block;
-      margin: 10px auto;
-      border: 3px solid #000;
-      touch-action: manipulation;
+      width: 100vw;
+      height: 100vh;
+      background: #87CEEB;
+      touch-action: none;
     }
-    h1 { margin: 10px 0 4px; }
-    p { margin: 0 0 10px; }
   </style>
 </head>
 <body>
-  <h1>🐦 لعبة تخطي الحواجز</h1>
-  <p>اضغط المسافة أو انقر/المس الشاشة للقفز!</p>
-  <canvas id="gameCanvas" width="400" height="500"></canvas>
+  <canvas id="gameCanvas"></canvas>
 
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     const STORAGE_KEY = 'bird_game_high_score_v1';
+
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
 
     const bird = {
       x: 85,
@@ -71,6 +75,36 @@
     const gap = 165;
     const pipeSpeed = 1.6;
 
+    function resizeCanvas() {
+      const prevW = viewWidth || window.innerWidth;
+      const prevH = viewHeight || window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      bird.x = Math.max(52, Math.min(140, viewWidth * 0.22));
+      if (prevH > 0) {
+        const ratioY = viewHeight / prevH;
+        bird.y = Math.max(bird.radius + 4, Math.min(viewHeight - bird.radius - 4, bird.y * ratioY));
+        if (rainbowCloud) {
+          rainbowCloud.y = Math.max(40, Math.min(viewHeight - 40, rainbowCloud.y * ratioY));
+        }
+      }
+
+      if (prevW > 0 && viewWidth > prevW) {
+        bgClouds.forEach(c => {
+          if (c.x > viewWidth + 80) c.x = viewWidth + 60;
+        });
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
     function spawnAirPuff() {
       for (let i = 0; i < 6; i++) {
         airPuffs.push({
@@ -86,8 +120,10 @@
     }
 
     function createPipe() {
-      const top = Math.random() * 185 + 30;
-      const pipe = { x: canvas.width, top, passed: false };
+      const minTop = 30;
+      const maxTop = Math.max(minTop + 20, viewHeight - gap - 45);
+      const top = Math.random() * (maxTop - minTop) + minTop;
+      const pipe = { x: viewWidth, top, passed: false };
 
       if (
         shieldTimeLeft <= 0 &&
@@ -107,7 +143,8 @@
     }
 
     function resetGame() {
-      bird.y = 200;
+      resizeCanvas();
+      bird.y = viewHeight * 0.4;
       bird.velocity = 0;
       score = 0;
       isNewBest = false;
@@ -138,7 +175,10 @@
         jump();
       }
     });
-    canvas.addEventListener('pointerdown', jump);
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      jump();
+    });
 
     function drawCloudShape(cx, cy, scale, fillStyle, strokeStyle) {
       ctx.save();
@@ -205,7 +245,7 @@
       pipes.forEach(pipe => {
         drawSinglePipe(pipe.x, 0, pipeWidth, pipe.top, true);
         const bottomY = pipe.top + gap;
-        drawSinglePipe(pipe.x, bottomY, pipeWidth, canvas.height - bottomY, false);
+        drawSinglePipe(pipe.x, bottomY, pipeWidth, Math.max(0, viewHeight - bottomY), false);
       });
     }
 
@@ -286,7 +326,7 @@
     function update(dt) {
       bgClouds.forEach(c => {
         c.x -= c.speed;
-        if (c.x < -60) c.x = canvas.width + 60;
+        if (c.x < -60) c.x = viewWidth + 60;
       });
 
       airPuffs.forEach(p => {
@@ -325,7 +365,7 @@
         }
       }
 
-      if (pipes[pipes.length - 1].x < canvas.width - 210) {
+      if (pipes[pipes.length - 1].x < viewWidth - 210) {
         pipes.push(createPipe());
       }
 
@@ -351,7 +391,7 @@
         });
       }
 
-      if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+      if (bird.y + bird.radius > viewHeight || bird.y - bird.radius < 0) {
         gameOver = true;
       }
     }
@@ -360,10 +400,10 @@
       ctx.fillStyle = '#000';
       ctx.font = 'bold 20px Arial';
       ctx.textAlign = 'right';
-      ctx.fillText('النقاط: ' + score, canvas.width - 12, 30);
+      ctx.fillText('النقاط: ' + score, viewWidth - 12, 30);
 
       ctx.font = '14px Arial';
-      ctx.fillText('الأعلى: ' + highScore, canvas.width - 12, 52);
+      ctx.fillText('الأعلى: ' + highScore, viewWidth - 12, 52);
 
       if (shieldTimeLeft > 0) {
         ctx.textAlign = 'left';
@@ -375,33 +415,33 @@
 
     function drawGameOver() {
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
 
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 30px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText('انتهت اللعبة!', canvas.width / 2, canvas.height / 2 - 48);
+      ctx.fillText('انتهت اللعبة!', viewWidth / 2, viewHeight / 2 - 48);
 
       ctx.font = '20px Arial';
-      ctx.fillText('نقاطك الآن: ' + score, canvas.width / 2, canvas.height / 2 - 8);
-      ctx.fillText('أعلى مجموع: ' + highScore, canvas.width / 2, canvas.height / 2 + 24);
+      ctx.fillText('نقاطك الآن: ' + score, viewWidth / 2, viewHeight / 2 - 8);
+      ctx.fillText('أعلى مجموع: ' + highScore, viewWidth / 2, viewHeight / 2 + 24);
 
       if (isNewBest && score > 0) {
         ctx.fillStyle = '#ffd43b';
         ctx.font = 'bold 18px Arial';
-        ctx.fillText('🎉 رقم قياسي جديد!', canvas.width / 2, canvas.height / 2 + 54);
+        ctx.fillText('🎉 رقم قياسي جديد!', viewWidth / 2, viewHeight / 2 + 54);
       }
 
       ctx.fillStyle = '#fff';
       ctx.font = '17px Arial';
-      ctx.fillText('اضغط المسافة أو انقر لإعادة اللعب', canvas.width / 2, canvas.height / 2 + 88);
+      ctx.fillText('اضغط المسافة أو انقر لإعادة اللعب', viewWidth / 2, viewHeight / 2 + 88);
     }
 
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
       lastTime = now;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, viewWidth, viewHeight);
       drawBackgroundClouds();
       drawPipes();
       drawRainbowCloud();
