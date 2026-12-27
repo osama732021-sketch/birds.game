@@ -1,846 +1,352 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>لعبة الحواجز</title>
-    <link rel="manifest" href="manifest.json">
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #70c5ce;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            touch-action: manipulation;
-        }
-
-        #gameCanvas {
-            display: block;
-            margin: 0 auto;
-            background-color: #70c5ce;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-            transition: box-shadow 0.25s ease;
-        }
-
-        body.hacker-mode {
-            background-color: #030a05;
-        }
-
-        body.hacker-mode #gameCanvas {
-            box-shadow: 0 0 28px rgba(0, 255, 102, 0.55);
-        }
-
-        body.hacker-warning #gameCanvas {
-            box-shadow: 0 0 28px rgba(255, 193, 7, 0.75);
-        }
-
-        #menu, #gameOver {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(255, 255, 255, 0.95);
-            padding: 24px;
-            border-radius: 14px;
-            box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
-            display: none;
-            width: 82%;
-            max-width: 300px;
-            color: #222;
-        }
-
-        .difficulty-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 6px;
-            margin-bottom: 16px;
-        }
-
-        button {
-            padding: 10px 16px;
-            font-size: 17px;
-            cursor: pointer;
-            border: none;
-            border-radius: 8px;
-            background-color: #4CAF50;
-            color: white;
-            transition: background 0.2s;
-        }
-
-        button:hover {
-            background-color: #45a049;
-        }
-
-        .diff-btn {
-            background-color: #888;
-            flex: 1;
-            padding: 9px 6px;
-            font-size: 15px;
-        }
-
-        .diff-btn.active {
-            background-color: #1f2937;
-        }
-
-        .play-btn {
-            width: 100%;
-            font-size: 21px;
-            padding: 12px 24px;
-            font-weight: bold;
-        }
-
-        #scoreBoard {
-            position: absolute;
-            top: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            text-shadow: 2px 2px 4px #000;
-            pointer-events: none;
-        }
-
-        body.hacker-mode #scoreBoard {
-            color: #00ff66;
-            font-family: "Courier New", monospace;
-            text-shadow: 0 0 10px rgba(0, 255, 102, 0.85);
-        }
-
-        #muteBtn {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            z-index: 20;
-            width: 44px;
-            height: 44px;
-            padding: 0;
-            font-size: 20px;
-            border-radius: 999px;
-            background: rgba(0, 0, 0, 0.55);
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-
-        #muteBtn:hover {
-            background: rgba(0, 0, 0, 0.75);
-        }
-
-        #shieldTimer {
-            position: absolute;
-            top: 46px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 15px;
-            font-weight: bold;
-            color: #00ff66;
-            font-family: "Courier New", monospace;
-            background: rgba(0, 20, 8, 0.88);
-            border: 1px solid rgba(0, 255, 102, 0.75);
-            padding: 4px 12px;
-            border-radius: 999px;
-            display: none;
-            pointer-events: none;
-            box-shadow: 0 0 12px rgba(0, 255, 102, 0.35);
-            transition: opacity 0.12s ease;
-        }
-
-        #shieldTimer.warning {
-            color: #ffeb3b;
-            border-color: rgba(255, 235, 59, 0.9);
-            background: rgba(40, 24, 0, 0.92);
-            box-shadow: 0 0 14px rgba(255, 193, 7, 0.55);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لعبة ميسي ووضع الهكر</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      padding: 16px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    canvas {
+      background: linear-gradient(#38bdf8, #bae6fd 75%, #86efac 75%, #22c55e);
+      border-radius: 14px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      max-width: 100%;
+      touch-action: manipulation;
+    }
+    .hint {
+      font-size: 13px;
+      color: #cbd5e1;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
+  <div class="controls">
+    <button id="btnEasy" class="active">سهل</button>
+    <button id="btnNormal">عادي</button>
+    <button id="btnHard">صعب (متوازن)</button>
+    <button id="btnRestart">إعادة تشغيل</button>
+  </div>
 
-    <button id="muteBtn" type="button" aria-label="كتم أو تشغيل الصوت" title="كتم / تشغيل الصوت">🔊</button>
-    <div id="scoreBoard">النقاط: 0</div>
-    <div id="shieldTimer">SIUUU // 12.0s</div>
-    <canvas id="gameCanvas" width="320" height="480"></canvas>
+  <canvas id="game" width="420" height="620"></canvas>
+  <div class="hint">انقر أو اضغط Space للقفز (قفزة واحدة) — الدرع يفعّل وضع الهكر (كريستيانو) لمدة 12 ثانية</div>
 
-    <div id="menu">
-        <h1 style="margin-top: 0;">لعبة الحواجز</h1>
-        <p>أعلى نتيجة: <strong id="highScoreText">0</strong></p>
-        <p>اختر مستوى الصعوبة:</p>
-        <div class="difficulty-buttons">
-            <button id="btn-easy" class="diff-btn active" onclick="setDifficulty('easy')">سهل جداً</button>
-            <button id="btn-medium" class="diff-btn" onclick="setDifficulty('medium')">متوسط</button>
-            <button id="btn-hard" class="diff-btn" onclick="setDifficulty('hard')">صعب</button>
-        </div>
-        <button class="play-btn" onclick="startGame()">العب</button>
-    </div>
+  <script>
+    // تقدر تحط روابط صور مباشرة هنا لو حبيت
+    const MESSI_IMG_URL = "";
+    const RONALDO_IMG_URL = "";
 
-    <div id="gameOver">
-        <h1 style="margin-top: 0;">انتهت اللعبة!</h1>
-        <p>نقاطك: <strong id="finalScore">0</strong></p>
-        <p>أعلى نتيجة: <strong id="gameOverHighScore">0</strong></p>
-        <button class="play-btn" onclick="startGame()">العب مرة أخرى</button>
-        <button onclick="showMenu()" style="width: 100%; margin-top: 8px; background-color: #555;">القائمة الرئيسية</button>
-    </div>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
 
-    <script>
-        const canvas = document.getElementById("gameCanvas");
-        const ctx = canvas.getContext("2d");
-        const scoreBoard = document.getElementById("scoreBoard");
-        const muteBtn = document.getElementById("muteBtn");
-        const shieldTimerEl = document.getElementById("shieldTimer");
-        const highScoreText = document.getElementById("highScoreText");
-        const gameOverHighScore = document.getElementById("gameOverHighScore");
-        const menu = document.getElementById("menu");
-        const gameOver = document.getElementById("gameOver");
-        const finalScore = document.getElementById("finalScore");
+    const MODES = {
+      easy:   { speed: 1.7, gap: 185, spawnEvery: 125, gravity: 0.34, jump: -6.8 },
+      normal: { speed: 2.1, gap: 165, spawnEvery: 112, gravity: 0.37, jump: -7.0 },
+      hard:   { speed: 2.55, gap: 150, spawnEvery: 102, gravity: 0.40, jump: -7.2 }
+    };
 
-        const SHIELD_DURATION_MS = 12000;
-        const WARNING_THRESHOLD_MS = 3000;
-        const PIPES_REQUIRED_FOR_CLOUD = 10;
+    let modeKey = "easy";
+    let bestScore = Number(localStorage.getItem("messi_hacker_best") || 0);
 
-        const matrixChars = "01アイウエオカキクケコ<>/#$*";
-        const matrixCols = Math.floor(canvas.width / 16);
-        let matrixDrops = Array.from({ length: matrixCols }, () => Math.random() * (canvas.height / 16));
+    const messiImg = new Image();
+    const ronaldoImg = new Image();
+    let messiLoaded = false;
+    let ronaldoLoaded = false;
 
-        let isMuted = localStorage.getItem('birdMuted') === 'true';
-        let audioCtx = null;
+    if (MESSI_IMG_URL) {
+      messiImg.crossOrigin = "anonymous";
+      messiImg.src = MESSI_IMG_URL;
+      messiImg.onload = () => (messiLoaded = true);
+    }
+    if (RONALDO_IMG_URL) {
+      ronaldoImg.crossOrigin = "anonymous";
+      ronaldoImg.src = RONALDO_IMG_URL;
+      ronaldoImg.onload = () => (ronaldoLoaded = true);
+    }
 
-        function updateMuteButton() {
-            muteBtn.textContent = isMuted ? "🔇" : "🔊";
-            muteBtn.setAttribute("aria-pressed", String(isMuted));
-        }
-        updateMuteButton();
+    let state;
+    function resetGame() {
+      const cfg = MODES[modeKey];
+      state = {
+        player: { x: 95, y: 260, r: 22, vy: 0 },
+        pipes: [],
+        shields: [],
+        frame: 0,
+        score: 0,
+        hackerTimer: 0, // بالثواني (12 ثانية عند أخذ الدرع)
+        gameOver: false,
+        started: false,
+        jumpLock: false,
+        cfg
+      };
+    }
 
-        function ensureAudio() {
-            if (isMuted) return null;
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContextClass) return null;
-            if (!audioCtx) audioCtx = new AudioContextClass();
-            if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-            return audioCtx;
-        }
+    function jump() {
+      if (state.gameOver) return;
+      if (state.jumpLock) return;
+      state.started = true;
+      state.player.vy = state.state?.cfg?.jump ?? state.cfg.jump;
+      state.jumpLock = true;
+    }
 
-        function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0, endFreq = null, slide = false) {
-            if (isMuted) return;
-            const ac = ensureAudio();
-            if (!ac) return;
-            const now = ac.currentTime + delay;
-            const osc = ac.createOscillator();
-            const gain = ac.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, now);
-            if (endFreq !== null) {
-                if (slide) {
-                    osc.frequency.linearRampToValueAtTime(endFreq, now + duration);
-                } else {
-                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
-                }
-            }
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-            osc.connect(gain);
-            gain.connect(ac.destination);
-            osc.start(now);
-            osc.stop(now + duration + 0.02);
-        }
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state.gameOver) resetGame();
+        else jump();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") state.jumpLock = false;
+    });
 
-        // نغمة ميسي للقفز العادي
-        function sfxMessiJump() {
-            playTone(330, 0.08, "triangle", 0.07, 0, 440, true);
-        }
+    canvas.addEventListener("pointerdown", () => {
+      if (state.gameOver) resetGame();
+      else jump();
+    });
+    window.addEventListener("pointerup", () => {
+      if (state) state.jumpLock = false;
+    });
 
-        // نغمة كريستيانو (SIUUU) لتفعيل وضع الهكر
-        function sfxRonaldoSiuuu() {
-            // انطلاق النغمة
-            playTone(400, 0.1, "sawtooth", 0.06, 0);
-            playTone(600, 0.1, "sawtooth", 0.06, 0.08);
-            // مدة السيووو
-            playTone(880, 0.6, "sawtooth", 0.08, 0.16, 520, true);
-            // رنة احتفالية بعد السيو
-            playTone(1046.5, 0.2, "triangle", 0.07, 0.76);
-            playTone(1318.5, 0.3, "triangle", 0.08, 0.96);
-        }
+    function setMode(key, btnId) {
+      modeKey = key;
+      document.querySelectorAll(".controls button").forEach(b => b.classList.remove("active"));
+      document.getElementById(btnId).classList.add("active");
+      resetGame();
+    }
+    document.getElementById("btnEasy").onclick = () => setMode("easy", "btnEasy");
+    document.getElementById("btnNormal").onclick = () => setMode("normal", "btnNormal");
+    document.getElementById("btnHard").onclick = () => setMode("hard", "btnHard");
+    document.getElementById("btnRestart").onclick = resetGame;
 
-        function sfxScore() {
-            playTone(660, 0.07, "sine", 0.06, 0);
-            playTone(880, 0.09, "sine", 0.06, 0.06);
-        }
+    function spawnPipe() {
+      const { gap } = state.cfg;
+      const minTop = 65;
+      const maxTop = canvas.height - 90 - gap - 65;
+      const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+      const pipeWidth = 62;
+      const x = canvas.width + 20;
 
-        function sfxGameOver() {
-            playTone(280, 0.16, "sawtooth", 0.06, 0, 140);
-            playTone(150, 0.22, "triangle", 0.06, 0.14, 80);
-        }
+      state.pipes.push({ x, width: pipeWidth, top: topHeight, gap, passed: false });
 
-        muteBtn.addEventListener("pointerdown", function (e) {
-            e.stopPropagation();
+      if (Math.random() < 0.28) {
+        state.shields.push({
+          x: x + pipeWidth / 2,
+          y: topHeight + gap / 2,
+          r: 14,
+          collected: false
         });
+      }
+    }
 
-        muteBtn.addEventListener("click", function (e) {
-            e.stopPropagation();
-            isMuted = !isMuted;
-            localStorage.setItem('birdMuted', String(isMuted));
-            updateMuteButton();
-            if (!isMuted) {
-                ensureAudio();
-                playTone(587.33, 0.07, "sine", 0.05, 0);
-            }
-        });
+    function drawFace(x, y, r, isHacker) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.clip();
 
-        let bird = { x: 64, y: 180, radius: 16, gravity: 0.55, lift: -6.5, velocity: 0 };
-        let pipes = [];
-        let powerClouds = [];
-        let windParticles = [];
-        let bgClouds = [
-            { x: 30, y: 70, scale: 0.8, speed: 0.4 },
-            { x: 180, y: 120, scale: 1.0, speed: 0.55 },
-            { x: 270, y: 55, scale: 0.65, speed: 0.35 }
-        ];
+      const img = isHacker ? ronaldoImg : messiImg;
+      const loaded = isHacker ? ronaldoLoaded : messiLoaded;
 
-        let score = 0;
-        let highScore = Number(localStorage.getItem('birdHighScore')) || 0;
-        highScoreText.innerText = highScore;
-        gameOverHighScore.innerText = highScore;
+      if (loaded) {
+        ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = isHacker ? "#111827" : "#dbeafe";
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        ctx.fillStyle = isHacker ? "#22c55e" : "#1d4ed8";
+        ctx.font = `bold ${Math.round(r * 0.9)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(isHacker ? "CR7" : "LM10", x, y + 1);
+      }
+      ctx.restore();
 
-        let gameLoop;
-        let isPlaying = false;
-        let difficulty = 'easy';
-        let shieldUntil = 0;
-        let wasShieldActive = false;
-        let pipesSinceShieldEnd = 0;
-        let pendingCloudSpawn = false;
-        let hue = 0;
+      if (isHacker) {
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
 
-        const difficultySettings = {
-            easy: { gap: 195, speed: 1.8, spawnRate: 155 },
-            medium: { gap: 145, speed: 2.8, spawnRate: 115 },
-            hard: { gap: 105, speed: 4.1, spawnRate: 85 }
-        };
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
 
-        function syncHackerUi(active, warning = false) {
-            document.body.classList.toggle("hacker-mode", active);
-            document.body.classList.toggle("hacker-warning", active && warning);
+      const p = state.player;
+      const cfg = state.cfg;
+
+      if (state.started && !state.gameOver) {
+        state.frame++;
+        if (state.hackerTimer > 0) {
+          state.hackerTimer = Math.max(0, state.hackerTimer - dt);
         }
 
-        function setDifficulty(level) {
-            difficulty = level;
-            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(`btn-${level}`).classList.add('active');
-        }
+        p.vy += cfg.gravity;
+        p.y += p.vy;
 
-        function showMenu() {
-            clearInterval(gameLoop);
-            isPlaying = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
-            pendingCloudSpawn = false;
-            pipesSinceShieldEnd = 0;
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            gameOver.style.display = "none";
-            highScoreText.innerText = highScore;
-            menu.style.display = "block";
-            draw();
-        }
+        if (state.frame % cfg.spawnEvery === 0) spawnPipe();
 
-        function startGame() {
-            ensureAudio();
-            bird.y = 180;
-            bird.velocity = 0;
-            pipes = [];
-            powerClouds = [];
-            windParticles = [];
-            pipesSinceShieldEnd = 0;
-            pendingCloudSpawn = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
-            score = 0;
-            scoreBoard.innerText = "النقاط: 0";
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            menu.style.display = "none";
-            gameOver.style.display = "none";
-            isPlaying = true;
-            if (gameLoop) clearInterval(gameLoop);
-            gameLoop = setInterval(update, 20);
-        }
+        // تحريك الأعمدة
+        for (const pipe of state.pipes) {
+          pipe.x -= cfg.speed;
 
-        function getRemainingShieldMs() {
-            return Math.max(0, shieldUntil - Date.now());
-        }
-
-        function hasShield() {
-            return getRemainingShieldMs() > 0;
-        }
-
-        function update() {
-            hue = (hue + 6) % 360;
-
-            bird.velocity += bird.gravity;
-            bird.y += bird.velocity;
-
-            const remainingMs = getRemainingShieldMs();
-            const immune = remainingMs > 0;
-            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
-            syncHackerUi(immune, isWarning);
-
-            if (wasShieldActive && !immune) {
-                pipesSinceShieldEnd = 0;
-                pendingCloudSpawn = false;
+          if (!pipe.passed && pipe.x + pipe.width < p.x) {
+            pipe.passed = true;
+            state.score++;
+            if (state.score > bestScore) {
+              bestScore = state.score;
+              localStorage.setItem("messi_hacker_best", String(bestScore));
             }
-            wasShieldActive = immune;
+          }
 
-            for (const c of bgClouds) {
-                c.x -= c.speed;
-                if (c.x < -70) c.x = canvas.width + 50;
-            }
+          const hitX = p.x + p.r - 4 > pipe.x && p.x - p.r + 4 < pipe.x + pipe.width;
+          const hitTop = p.y - p.r + 4 < pipe.top;
+          const hitBottom = p.y + p.r - 4 > pipe.top + pipe.gap;
 
-            if (immune) {
-                for (let i = 0; i < matrixDrops.length; i++) {
-                    matrixDrops[i] += 0.65;
-                    if (matrixDrops[i] * 16 > canvas.height && Math.random() > 0.94) {
-                        matrixDrops[i] = 0;
-                    }
-                }
-            }
-
-            for (let i = windParticles.length - 1; i >= 0; i--) {
-                const wp = windParticles[i];
-                wp.x -= wp.speed;
-                wp.y += Math.sin(wp.angle) * 0.5;
-                wp.angle += 0.1;
-                wp.alpha -= 0.02;
-                if (wp.alpha <= 0) {
-                    windParticles.splice(i, 1);
-                }
-            }
-
-            const current = difficultySettings[difficulty];
-            if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - current.spawnRate) {
-                const pipeHeight = Math.floor(Math.random() * (canvas.height - current.gap - 110)) + 55;
-                const pipeX = canvas.width;
-                pipes.push({
-                    x: pipeX,
-                    top: pipeHeight,
-                    bottom: canvas.height - pipeHeight - current.gap,
-                    passed: false
-                });
-
-                if (pendingCloudSpawn && !immune && powerClouds.length === 0) {
-                    pendingCloudSpawn = false;
-                    pipesSinceShieldEnd = 0;
-                    powerClouds.push({
-                        x: pipeX + current.spawnRate * 0.55,
-                        y: pipeHeight + current.gap * 0.5,
-                        radius: 20,
-                        collected: false
-                    });
-                }
-            }
-
-            for (let i = powerClouds.length - 1; i >= 0; i--) {
-                const pc = powerClouds[i];
-                pc.x -= current.speed;
-
-                const dx = bird.x - pc.x;
-                const dy = bird.y - pc.y;
-                if (!pc.collected && Math.hypot(dx, dy) < bird.radius + pc.radius) {
-                    pc.collected = true;
-                    shieldUntil = Date.now() + SHIELD_DURATION_MS;
-                    wasShieldActive = true;
-                    pendingCloudSpawn = false;
-                    pipesSinceShieldEnd = 0;
-                    syncHackerUi(true, false);
-                    sfxRonaldoSiuuu();
-                }
-
-                if (pc.collected || pc.x < -40) {
-                    powerClouds.splice(i, 1);
-                }
-            }
-
-            for (let i = pipes.length - 1; i >= 0; i--) {
-                const p = pipes[i];
-                p.x -= current.speed;
-
-                const hitX = bird.x + bird.radius > p.x - 4 && bird.x - bird.radius < p.x + 54;
-                const hitTop = bird.y - bird.radius < p.top;
-                const hitBottom = bird.y + bird.radius > canvas.height - p.bottom;
-
-                if (!immune && hitX && (hitTop || hitBottom)) {
-                    endGame();
-                    return;
-                }
-
-                if (!p.passed && p.x + 25 < bird.x) {
-                    score++;
-                    p.passed = true;
-                    scoreBoard.innerText = "النقاط: " + score;
-                    sfxScore();
-
-                    if (!immune) {
-                        pipesSinceShieldEnd++;
-                        if (pipesSinceShieldEnd >= PIPES_REQUIRED_FOR_CLOUD) {
-                            pendingCloudSpawn = true;
-                        }
-                    }
-                }
-
-                if (p.x + 58 < 0) {
-                    pipes.splice(i, 1);
-                }
-            }
-
-            if (bird.y + bird.radius > canvas.height) {
-                if (immune) {
-                    bird.y = canvas.height - bird.radius;
-                    bird.velocity = -6;
-                } else {
-                    endGame();
-                    return;
-                }
-            }
-            if (bird.y - bird.radius < 0) {
-                bird.y = bird.radius;
-                bird.velocity = 0;
-            }
-
-            if (immune) {
-                const leftSec = (remainingMs / 1000).toFixed(1);
-                shieldTimerEl.style.display = "block";
-                shieldTimerEl.textContent = `SIUUU // ${leftSec}s`;
-                shieldTimerEl.classList.toggle("warning", isWarning);
-                if (isWarning) {
-                    const blink = 0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014));
-                    shieldTimerEl.style.opacity = blink.toFixed(2);
-                } else {
-                    shieldTimerEl.style.opacity = "1";
-                }
+          if (hitX && (hitTop || hitBottom)) {
+            if (state.hackerTimer > 0) {
+              // وضع الهكر يحميك من الاصطدام مرة واحدة ويزيل العمود
+              pipe.x = -200;
+              state.hackerTimer = Math.max(0, state.hackerTimer - 2);
             } else {
-                shieldTimerEl.style.display = "none";
-                shieldTimerEl.classList.remove("warning");
-                shieldTimerEl.style.opacity = "1";
+              state.gameOver = true;
             }
-
-            draw();
+          }
         }
+        state.pipes = state.pipes.filter(pipe => pipe.x + pipe.width > -50);
 
-        function endGame() {
-            isPlaying = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
-            pendingCloudSpawn = false;
-            pipesSinceShieldEnd = 0;
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            clearInterval(gameLoop);
-            sfxGameOver();
-            if (score > highScore) {
-                highScore = score;
-                localStorage.setItem('birdHighScore', highScore);
-            }
-            highScoreText.innerText = highScore;
-            gameOverHighScore.innerText = highScore;
-            finalScore.innerText = score;
-            gameOver.style.display = "block";
+        // تحريك الدروع
+        for (const s of state.shields) {
+          s.x -= cfg.speed;
+          const dist = Math.hypot(p.x - s.x, p.y - s.y);
+          if (!s.collected && dist < p.r + s.r) {
+            s.collected = true;
+            state.hackerTimer = 12; // تفعيل وضع الهكر (كريستيانو) 12 ثانية
+          }
         }
+        state.shields = state.shields.filter(s => !s.collected && s.x > -40);
 
-        function drawCloudShape(x, y, scale, fillStyle, strokeStyle) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(scale, scale);
-            ctx.beginPath();
-            ctx.arc(-16, 4, 13, 0, Math.PI * 2);
-            ctx.arc(0, -4, 17, 0, Math.PI * 2);
-            ctx.arc(17, 4, 13, 0, Math.PI * 2);
-            ctx.rect(-16, 4, 33, 13);
-            ctx.fillStyle = fillStyle;
-            ctx.fill();
-            if (strokeStyle) {
-                ctx.lineWidth = 2.5;
-                ctx.strokeStyle = strokeStyle;
-                ctx.stroke();
-            }
-            ctx.restore();
+        // الأرض والسقف
+        if (p.y + p.r >= canvas.height - 50) {
+          p.y = canvas.height - 50 - p.r;
+          state.gameOver = true;
         }
-
-        function drawHackerScreen(immune, isWarning) {
-            ctx.fillStyle = "#030c06";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.save();
-            ctx.strokeStyle = isWarning ? "rgba(255, 193, 7, 0.14)" : "rgba(0, 255, 102, 0.11)";
-            ctx.lineWidth = 1;
-            for (let x = 0; x <= canvas.width; x += 24) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= canvas.height; y += 24) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            const pulse = isWarning ? (0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014))) : 1;
-            ctx.save();
-            ctx.font = "bold 15px 'Courier New', monospace";
-            for (let i = 0; i < matrixDrops.length; i++) {
-                const char = matrixChars[Math.floor((Date.now() / 80 + i * 7) % matrixChars.length)];
-                const x = i * 16;
-                const y = matrixDrops[i] * 16;
-                if (isWarning) {
-                    ctx.fillStyle = i % 3 === 0
-                        ? `rgba(255, 235, 59, ${pulse})`
-                        : `rgba(255, 152, 0, ${0.45 * pulse})`;
-                } else {
-                    ctx.fillStyle = i % 3 === 0 ? "#b9ffcf" : "rgba(0, 255, 102, 0.52)";
-                }
-                ctx.fillText(char, x, y);
-            }
-            ctx.restore();
-
-            ctx.save();
-            ctx.strokeStyle = isWarning
-                ? `rgba(255, 193, 7, ${0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.016))})`
-                : `hsla(${135 + Math.sin(Date.now() * 0.015) * 25}, 100%, 55%, 0.75)`;
-            ctx.lineWidth = 4;
-            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-            ctx.font = "bold 11px 'Courier New', monospace";
-            ctx.fillStyle = isWarning
-                ? `rgba(255, 235, 59, ${0.45 + 0.55 * Math.abs(Math.sin(Date.now() * 0.016))})`
-                : "rgba(0, 255, 102, 0.75)";
-            ctx.fillText(immune ? (isWarning ? "CR7_EXPIRING!" : "CR7_ACTIVATED: SIUUU") : "", 12, canvas.height - 12);
-            ctx.restore();
+        if (p.y - p.r < 0) {
+          p.y = p.r;
+          p.vy = 0;
         }
+      }
 
-        function drawPipe(x, y, w, h, isTop, hackerMode, isWarning) {
-            const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-            if (hackerMode && isWarning) {
-                grad.addColorStop(0, "#2d1a00");
-                grad.addColorStop(0.4, "#ffca28");
-                grad.addColorStop(0.75, "#ef6c00");
-                grad.addColorStop(1, "#1a0e00");
-            } else if (hackerMode) {
-                grad.addColorStop(0, "#042412");
-                grad.addColorStop(0.4, "#00ff66");
-                grad.addColorStop(0.75, "#0b6e32");
-                grad.addColorStop(1, "#021409");
-            } else {
-                grad.addColorStop(0, "#1b5e20");
-                grad.addColorStop(0.35, "#66bb6a");
-                grad.addColorStop(0.7, "#2e7d32");
-                grad.addColorStop(1, "#144318");
-            }
+      // الرسم
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            ctx.fillStyle = grad;
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = hackerMode ? (isWarning ? "#ffeb3b" : "#00ff66") : "#0d3311";
-            ctx.lineWidth = hackerMode ? 1.5 : 2;
-            ctx.strokeRect(x, y, w, h);
+      // أعمدة
+      for (const pipe of state.pipes) {
+        ctx.fillStyle = state.hackerTimer > 0 ? "#065f46" : "#15803d";
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        const bottomY = pipe.top + pipe.gap;
+        ctx.fillRect(pipe.x, bottomY, pipe.width, canvas.height - 50 - bottomY);
+      }
 
-            const capH = 20;
-            const capX = x - 4;
-            const capW = w + 8;
-            const capY = isTop ? Math.max(0, y + h - capH) : y;
+      // دروع
+      for (const s of state.shields) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("H", s.x, s.y + 1);
+      }
 
-            ctx.fillStyle = grad;
-            ctx.fillRect(capX, capY, capW, capH);
-            ctx.strokeRect(capX, capY, capW, capH);
-        }
+      // الأرض
+      ctx.fillStyle = "#166534";
+      ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
 
-        // رسم مفصل لوجه ميسي (الوضع العادي) وكريستيانو CR7 (وضع الهكر)
-        function drawFace(immune, isWarning) {
-            const tilt = Math.max(-0.45, Math.min(0.7, bird.velocity * 0.06));
+      // اللاعب (ميسي افتراضياً، كريستيانو فقط في وضع الهكر)
+      drawFace(p.x, p.y, p.r, state.hackerTimer > 0);
 
-            ctx.save();
-            ctx.translate(bird.x, bird.y);
-            ctx.rotate(tilt);
+      // النقاط والحالة
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 22px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`النقاط: ${state.score}`, canvas.width - 16, 34);
 
-            // 1. قاعدة الوجه (الدائرة الأساسية)
-            ctx.beginPath();
-            ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
-            if (!immune) {
-                // وجه ميسي (لون بشري فاتح / مائل للدفء)
-                ctx.fillStyle = "#ffe0bd";
-                ctx.strokeStyle = "#8d5b4c";
-            } else {
-                // وجه كريستيانو (لون أسمر متوسط / tanned)
-                ctx.fillStyle = "#d7a177";
-                ctx.strokeStyle = "#5a3a29";
-            }
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(`الأعلى: ${bestScore}`, canvas.width - 16, 58);
 
-            // 2. الشعر (كل لاعب بقصته المميزة)
-            ctx.beginPath();
-            if (!immune) {
-                // شعر ميسي (بني كلاسيكي)
-                ctx.arc(-2, -8, 12, Math.PI, 0, false);
-                ctx.fillStyle = "#5c3a21";
-            } else {
-                // شعر كريستيانو (قصير ومرفوع Gel Hair)
-                ctx.moveTo(-10, -5);
-                ctx.quadraticCurveTo(0, -18, 10, -5);
-                ctx.quadraticCurveTo(5, -12, -4, -10);
-                ctx.fillStyle = "#22130e";
-            }
-            ctx.fill();
+      if (state.hackerTimer > 0) {
+        ctx.fillStyle = "#16a34a";
+        ctx.textAlign = "left";
+        ctx.fillText(`وضع الهكر: ${state.hackerTimer.toFixed(1)}s`, 16, 34);
+      }
 
-            // 3. اللحية (إذا تفعل وضع كريستيانو نعطيه لحمته المحددة GOAT beard)
-            if (immune) {
-                ctx.beginPath();
-                ctx.ellipse(0, 8, 8, 5, 0, 0, Math.PI);
-                ctx.fillStyle = "#3a2319";
-                ctx.fill();
-            }
+      if (!state.started) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillRect(45, 240, canvas.width - 90, 110);
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText("اضغط للبدء", canvas.width / 2, 285);
+        ctx.font = "15px sans-serif";
+        ctx.fillText("ميسي لاعب أساسي • درع H يفعّل كريستيانو", canvas.width / 2, 318);
+      }
 
-            // 4. العينان
-            ctx.fillStyle = "#fff";
-            ctx.beginPath();
-            ctx.arc(-5, -3, 3.5, 0, Math.PI * 2);
-            ctx.arc(5, -3, 3.5, 0, Math.PI * 2);
-            ctx.fill();
+      if (state.gameOver) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+        ctx.fillRect(45, 235, canvas.width - 90, 130);
+        ctx.fillStyle = "#f87171";
+        ctx.textAlign = "center";
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillText("انتهت اللعبة", canvas.width / 2, 282);
+        ctx.fillStyle = "#fff";
+        ctx.font = "16px sans-serif";
+        ctx.fillText(`نتيجتك: ${state.score} | الأعلى: ${bestScore}`, canvas.width / 2, 315);
+        ctx.font = "14px sans-serif";
+        ctx.fillText("انقر أو اضغط Space للإعادة", canvas.width / 2, 344);
+      }
 
-            ctx.fillStyle = "#111";
-            ctx.beginPath();
-            ctx.arc(-5 + (immune ? 0.5 : 0), -3, 1.8, 0, Math.PI * 2);
-            ctx.arc(5 + (immune ? 0.5 : 0), -3, 1.8, 0, Math.PI * 2);
-            ctx.fill();
+      requestAnimationFrame(loop);
+    }
 
-            // 5. الأنف
-            ctx.beginPath();
-            ctx.moveTo(0, -2);
-            ctx.lineTo(-2, 4);
-            ctx.lineTo(2, 4);
-            ctx.closePath();
-            ctx.fillStyle = "#d68b60";
-            ctx.fill();
-
-            // 6. الفم (ميسي هادئ ومبتسم، CR7 واثق ومركز)
-            ctx.beginPath();
-            if (!immune) {
-                // ابتسامة خفيفة
-                ctx.arc(0, 6, 4, 0.1 * Math.PI, 0.9 * Math.PI);
-                ctx.strokeStyle = "#7c4a3b";
-            } else {
-                // تعبير CR7 القوي
-                ctx.moveTo(-5, 8);
-                ctx.lineTo(5, 8);
-                ctx.strokeStyle = "#402619";
-            }
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // 7. تأثير الهالة الذهبية/الخضراء حول الوجه في وضع كريستيانو
-            if (!immune) {
-                // رقم 10 لميسي خلفه
-                ctx.font = "bold 9px Arial";
-                ctx.fillStyle = "rgba(40, 40, 40, 0.2)";
-                ctx.textAlign = "center";
-                ctx.fillText("10", 0, 18);
-            } else {
-                // هالة سوبر كريستيانو
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(0, 0, bird.radius + 6, 0, Math.PI * 2);
-                ctx.strokeStyle = isWarning ? "#ffeb3b" : "#00ff66";
-                ctx.lineWidth = 2.5;
-                ctx.setLineDash([4, 2]);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            ctx.restore();
-        }
-
-        function draw() {
-            const remainingMs = getRemainingShieldMs();
-            const immune = remainingMs > 0;
-            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
-
-            if (immune) {
-                drawHackerScreen(immune, isWarning);
-            } else {
-                const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                sky.addColorStop(0, "#56b8c4");
-                sky.addColorStop(1, "#a7e2e7");
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                for (const c of bgClouds) {
-                    drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
-                }
-            }
-
-            for (const wp of windParticles) {
-                ctx.save();
-                ctx.globalAlpha = wp.alpha;
-                ctx.strokeStyle = immune
-                    ? (isWarning ? "rgba(255, 235, 59, 0.9)" : "rgba(0, 255, 102, 0.85)")
-                    : "rgba(255, 255, 255, 0.8)";
-                ctx.lineWidth = 2;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.moveTo(wp.x, wp.y);
-                ctx.lineTo(wp.x - wp.length, wp.y);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            for (const p of pipes) {
-                drawPipe(p.x, 0, 50, p.top, true, immune, isWarning);
-                drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false, immune, isWarning);
-            }
-
-            for (const pc of powerClouds) {
-                drawCloudShape(pc.x, pc.y, 0.95, `hsl(${hue}, 95%, 60%)`, "#ffffff");
-            }
-
-            drawFace(immune, isWarning);
-        }
-
-        function flap(e) {
-            if (e && e.target && e.target.closest("#muteBtn, #menu, #gameOver")) return;
-            if (isPlaying) {
-                bird.velocity = bird.lift;
-                sfxMessiJump();
-                for (let i = 0; i < 4; i++) {
-                    windParticles.push({
-                        x: bird.x - 10 - Math.random() * 15,
-                        y: bird.y - 5 + Math.random() * 10,
-                        speed: 1.5 + Math.random() * 2,
-                        length: 8 + Math.random() * 8,
-                        angle: Math.random() * Math.PI * 2,
-                        alpha: 0.8
-                    });
-                }
-            }
-        }
-
-        window.addEventListener("touchstart", flap, { passive: true });
-        window.addEventListener("mousedown", flap);
-        window.addEventListener("keydown", function (e) {
-            if (e.code === "Space" && isPlaying) {
-                e.preventDefault();
-                flap();
-            }
-        });
-
-        draw();
-        menu.style.display = "block";
-    </script>
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
