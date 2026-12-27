@@ -2,814 +2,433 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>لعبة ميسي وكريستيانو - وضع الهكر</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>⚽ لعبة ميسي وكريستيانو</title>
     <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #70c5ce;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            touch-action: manipulation;
-        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; touch-action: none; }
+        html, body { width: 100vw; height: 100vh; overflow: hidden; background: #1a1a2e; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; }
 
         #gameCanvas {
             display: block;
             margin: 0 auto;
-            background-color: #70c5ce;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-            transition: box-shadow 0.25s ease;
-        }
-
-        body.hacker-mode {
-            background-color: #030a05;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
         }
 
         body.hacker-mode #gameCanvas {
-            box-shadow: 0 0 28px rgba(0, 255, 102, 0.55);
+            box-shadow: 0 0 30px rgba(0, 255, 102, 0.5);
         }
 
-        body.hacker-warning #gameCanvas {
-            box-shadow: 0 0 28px rgba(255, 193, 7, 0.75);
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 15px;
         }
 
-        #menu, #gameOver {
+        #score-container {
+            align-self: center;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 8px 20px;
+            border-radius: 99px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        #score { font-size: 28px; font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        body.hacker-mode #score { color: #00ff66; text-shadow: 0 0 10px rgba(0, 255, 102, 0.8); }
+
+        .btn {
+            pointer-events: auto;
+            background: #fff;
+            color: #1a1a2e;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s;
+        }
+        .btn:active { transform: scale(0.96); }
+
+        #modal {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(255, 255, 255, 0.95);
-            padding: 24px;
-            border-radius: 14px;
-            box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
-            display: none;
-            width: 82%;
-            max-width: 300px;
-            color: #222;
+            background: #252545;
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+            width: 90%;
+            max-width: 350px;
         }
 
-        .difficulty-buttons {
+        #modal h2 { margin-bottom: 15px; color: #fff; font-size: 24px; }
+        #modal p { margin-bottom: 20px; color: #a5a5c5; font-size: 16px; }
+
+        #controls {
             display: flex;
             justify-content: center;
-            gap: 6px;
-            margin-bottom: 16px;
-        }
-
-        button {
-            padding: 10px 16px;
-            font-size: 17px;
-            cursor: pointer;
-            border: none;
-            border-radius: 8px;
-            background-color: #4CAF50;
-            color: white;
-            transition: background 0.2s;
-        }
-
-        button:hover {
-            background-color: #45a049;
+            gap: 10px;
+            margin-bottom: 20px;
         }
 
         .diff-btn {
-            background-color: #888;
             flex: 1;
-            padding: 9px 6px;
-            font-size: 15px;
-        }
-
-        .diff-btn.active {
-            background-color: #1f2937;
-        }
-
-        .play-btn {
-            width: 100%;
-            font-size: 21px;
-            padding: 12px 24px;
-            font-weight: bold;
-        }
-
-        #scoreBoard {
-            position: absolute;
-            top: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            text-shadow: 2px 2px 4px #000;
-            pointer-events: none;
-        }
-
-        body.hacker-mode #scoreBoard {
-            color: #00ff66;
-            font-family: "Courier New", monospace;
-            text-shadow: 0 0 10px rgba(0, 255, 102, 0.85);
-        }
-
-        #muteBtn {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            z-index: 20;
-            width: 44px;
-            height: 44px;
-            padding: 0;
-            font-size: 20px;
-            border-radius: 999px;
-            background: rgba(0, 0, 0, 0.55);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #1a1a2e;
             color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .diff-btn.active {
+            border-color: #00ff66;
+            color: #00ff66;
+            background: rgba(0, 255, 102, 0.1);
         }
 
-        #muteBtn:hover {
-            background: rgba(0, 0, 0, 0.75);
-        }
-
-        #shieldTimer {
+        #shield-timer {
+            display: none;
             position: absolute;
-            top: 46px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 15px;
-            font-weight: bold;
+            background: rgba(0, 255, 102, 0.2);
+            border: 2px solid #00ff66;
             color: #00ff66;
-            font-family: "Courier New", monospace;
-            background: rgba(0, 20, 8, 0.88);
-            border: 1px solid rgba(0, 255, 102, 0.75);
-            padding: 4px 12px;
-            border-radius: 999px;
-            display: none;
-            pointer-events: none;
-            box-shadow: 0 0 12px rgba(0, 255, 102, 0.35);
-            transition: opacity 0.12s ease;
-        }
-
-        #shieldTimer.warning {
-            color: #ffeb3b;
-            border-color: rgba(255, 235, 59, 0.9);
-            background: rgba(40, 24, 0, 0.92);
-            box-shadow: 0 0 14px rgba(255, 193, 7, 0.55);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.4);
         }
     </style>
 </head>
 <body>
 
-    <button id="muteBtn" type="button" aria-label="كتم أو تشغيل الصوت" title="كتم / تشغيل الصوت">🔊</button>
-    <div id="scoreBoard">النقاط: 0</div>
-    <div id="shieldTimer">ROOT // 12.0s</div>
-    <canvas id="gameCanvas" width="320" height="480"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
-    <div id="menu">
-        <h1 style="margin-top: 0;">لعبة ميسي وكريستيانو</h1>
-        <p>أعلى نتيجة: <strong id="highScoreText">0</strong></p>
-        <p>اختر مستوى الصعوبة:</p>
-        <div class="difficulty-buttons">
-            <button id="btn-easy" class="diff-btn active" onclick="setDifficulty('easy')">سهل جداً</button>
-            <button id="btn-medium" class="diff-btn" onclick="setDifficulty('medium')">متوسط</button>
-            <button id="btn-hard" class="diff-btn" onclick="setDifficulty('hard')">صعب</button>
+    <div id="ui-layer">
+        <div id="score-container">
+            <div id="score">0</div>
         </div>
-        <button class="play-btn" onclick="startGame()">العب</button>
-    </div>
 
-    <div id="gameOver">
-        <h1 style="margin-top: 0;">انتهت اللعبة!</h1>
-        <p>نقاطك: <strong id="finalScore">0</strong></p>
-        <p>أعلى نتيجة: <strong id="gameOverHighScore">0</strong></p>
-        <button class="play-btn" onclick="startGame()">العب مرة أخرى</button>
-        <button onclick="showMenu()" style="width: 100%; margin-top: 8px; background-color: #555;">القائمة الرئيسية</button>
+        <div id="modal">
+            <h2 id="modal-title">لعبة ميسي وكريستيانو</h2>
+            <p id="modal-desc">اضغط في أي مكان أو المس الشاشة للقفز. خذ الدرع لتفعيل وضع الهكر (كريستيانو)!</p>
+            
+            <div id="controls">
+                <button class="diff-btn active" onclick="setDiff('easy', this)">سهل</button>
+                <button class="diff-btn" onclick="setDiff('medium', this)">متوسط</button>
+                <button class="diff-btn" onclick="setDiff('hard', this)">صعب</button>
+            </div>
+
+            <button class="btn" style="width: 100%;" onclick="startGame()">ابدأ اللعب</button>
+        </div>
+
+        <div id="shield-timer">وضع الهكر: 12.0s</div>
     </div>
 
     <script>
-        // روابط الصور والأصوات المباشرة
         const MESSI_IMG_URL = "https://upload.wikimedia.org/wikipedia/commons/b/b4/Lionel-Messi-Argentina-2022-FIFA-World-Cup_%28cropped%29.jpg";
         const RONALDO_IMG_URL = "https://upload.wikimedia.org/wikipedia/commons/d/d7/Cristiano_Ronaldo_playing_for_Portugal_against_Morocco_in_WC_2018.jpg";
         const SIUUU_SOUND_URL = "https://tiengdong.com/wp-content/uploads/am-thanh-siuuu_www_tiengdong_com.mp3";
 
-        const canvas = document.getElementById("gameCanvas");
-        const ctx = canvas.getContext("2d");
-        const scoreBoard = document.getElementById("scoreBoard");
-        const muteBtn = document.getElementById("muteBtn");
-        const shieldTimerEl = document.getElementById("shieldTimer");
-        const highScoreText = document.getElementById("highScoreText");
-        const gameOverHighScore = document.getElementById("gameOverHighScore");
-        const menu = document.getElementById("menu");
-        const gameOver = document.getElementById("gameOver");
-        const finalScore = document.getElementById("finalScore");
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const shieldTimerEl = document.getElementById('shield-timer');
 
-        const SHIELD_DURATION_MS = 12000;
-        const WARNING_THRESHOLD_MS = 3000;
-        const PIPES_REQUIRED_FOR_CLOUD = 10;
-
-        // تحميل الصور
         const messiImg = new Image();
         const ronaldoImg = new Image();
-        let messiReady = false;
-        let ronaldoReady = false;
+        let messiLoaded = false;
+        let ronaldoLoaded = false;
 
         messiImg.crossOrigin = "anonymous";
-        messiImg.onload = () => { messiReady = true; draw(); };
+        messiImg.onload = () => { messiLoaded = true; };
         messiImg.src = MESSI_IMG_URL;
 
         ronaldoImg.crossOrigin = "anonymous";
-        ronaldoImg.onload = () => { ronaldoReady = true; draw(); };
+        ronaldoImg.onload = () => { ronaldoLoaded = true; };
         ronaldoImg.src = RONALDO_IMG_URL;
 
-        // تحميل صوت Siuuu
-        let siuuuBuffer = null;
-        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
         let audioCtx = null;
+        let siuuuBuffer = null;
 
-        function ensureAudio() {
-            if (isMuted) return null;
-            if (!AudioCtxClass) return null;
-            if (!audioCtx) audioCtx = new AudioCtxClass();
-            if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-            return audioCtx;
-        }
-
-        // تحميل صوت كريستيانو (Siuuu) مباشرة
-        fetch(SIUUU_SOUND_URL)
-            .then(res => res.arrayBuffer())
-            .then(buf => {
-                if (audioCtx) return audioCtx.decodeAudioData(buf);
-            })
-            .then(decoded => {
-                if (decoded) siuuuBuffer = decoded;
-            })
-            .catch(() => {});
-
-        // مصفوفة مطر الهكر
-        const matrixChars = "01アイウエオカキクケコ<>/#$*";
-        const matrixCols = Math.floor(canvas.width / 16);
-        let matrixDrops = Array.from({ length: matrixCols }, () => Math.random() * (canvas.height / 16));
-
-        let isMuted = localStorage.getItem('birdMuted') === 'true';
-
-        function updateMuteButton() {
-            muteBtn.textContent = isMuted ? "🔇" : "🔊";
-            muteBtn.setAttribute("aria-pressed", String(isMuted));
-        }
-        updateMuteButton();
-
-        function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0, endFreq = null) {
-            if (isMuted) return;
-            const ac = ensureAudio();
-            if (!ac) return;
-            const now = ac.currentTime + delay;
-            const osc = ac.createOscillator();
-            const gain = ac.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, now);
-            if (endFreq !== null) {
-                osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioCtx();
+                fetch(SIUUU_SOUND_URL)
+                    .then(response => response.arrayBuffer())
+                    .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
+                    .then(decodedAudio => { siuuuBuffer = decodedAudio; })
+                    .catch(() => {});
             }
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-            osc.connect(gain);
-            gain.connect(ac.destination);
-            osc.start(now);
-            osc.stop(now + duration + 0.02);
         }
 
-        function sfxSiuuu() {
-            if (isMuted) return;
-            const ac = ensureAudio();
-            if (ac && siuuuBuffer) {
-                const source = ac.createBufferSource();
+        function playSiuuu() {
+            if (audioCtx && siuuuBuffer) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const source = audioCtx.createBufferSource();
                 source.buffer = siuuuBuffer;
-                source.connect(ac.destination);
+                source.connect(audioCtx.destination);
                 source.start(0);
-                return;
             }
-            // fallback إذا تأخر التحميل
-            playTone(523.25, 0.09, "sawtooth", 0.05, 0);
-            playTone(659.25, 0.09, "sawtooth", 0.05, 0.08);
-            playTone(783.99, 0.12, "sawtooth", 0.055, 0.16);
-            playTone(1046.5, 0.22, "triangle", 0.07, 0.24);
         }
 
-        function sfxFlap() {
-            playTone(340, 0.09, "triangle", 0.07, 0, 560);
+        function playTone(freq, duration) {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
         }
 
-        function sfxScore() {
-            playTone(660, 0.07, "sine", 0.06, 0);
-            playTone(880, 0.09, "sine", 0.06, 0.06);
-        }
-
-        function sfxGameOver() {
-            playTone(280, 0.16, "sawtooth", 0.06, 0, 140);
-            playTone(150, 0.22, "triangle", 0.06, 0.14, 80);
-        }
-
-        muteBtn.addEventListener("pointerdown", function (e) {
-            e.stopPropagation();
-        });
-
-        muteBtn.addEventListener("click", function (e) {
-            e.stopPropagation();
-            isMuted = !isMuted;
-            localStorage.setItem('birdMuted', String(isMuted));
-            updateMuteButton();
-            if (!isMuted) {
-                ensureAudio();
-                playTone(587.33, 0.07, "sine", 0.05, 0);
-            }
-        });
-
-        let bird = { x: 64, y: 180, radius: 18, gravity: 0.55, lift: -6.5, velocity: 0 };
-        let pipes = [];
-        let powerClouds = [];
-        let windParticles = [];
-        let bgClouds = [
-            { x: 30, y: 70, scale: 0.8, speed: 0.4 },
-            { x: 180, y: 120, scale: 1.0, speed: 0.55 },
-            { x: 270, y: 55, scale: 0.65, speed: 0.35 }
-        ];
-
-        let score = 0;
-        let highScore = Number(localStorage.getItem('birdHighScore')) || 0;
-        highScoreText.innerText = highScore;
-        gameOverHighScore.innerText = highScore;
-
-        let gameLoop;
-        let isPlaying = false;
-        let difficulty = 'easy';
-        let shieldUntil = 0;
-        let wasShieldActive = false;
-        let pipesSinceShieldEnd = 0;
-        let pendingCloudSpawn = false;
-        let hue = 0;
-
-        const difficultySettings = {
-            easy: { gap: 195, speed: 1.8, spawnRate: 155 },
-            medium: { gap: 145, speed: 2.8, spawnRate: 115 },
-            hard: { gap: 105, speed: 4.1, spawnRate: 85 }
+        const config = {
+            easy: { gravity: 0.25, jump: -6.5, speed: 2, gap: 170, spawnRate: 150 },
+            medium: { gravity: 0.3, jump: -7, speed: 3, gap: 140, spawnRate: 130 },
+            hard: { gravity: 0.35, jump: -7.5, speed: 4, gap: 110, spawnRate: 110 }
         };
 
-        function syncHackerUi(active, warning = false) {
-            document.body.classList.toggle("hacker-mode", active);
-            document.body.classList.toggle("hacker-warning", active && warning);
-        }
+        let currentDiff = 'easy';
+        let gameActive = false;
+        let score = 0;
+        let shieldTimeLeft = 0;
+        let lastTime = 0;
 
-        function setDifficulty(level) {
-            difficulty = level;
+        let bird = { x: 60, y: 150, vy: 0, r: 24 };
+        let obstacles = [];
+        let items = [];
+
+        function setDiff(diff, btn) {
+            currentDiff = diff;
             document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(`btn-${level}`).classList.add('active');
+            btn.classList.add('active');
         }
 
-        function showMenu() {
-            clearInterval(gameLoop);
-            isPlaying = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
-            pendingCloudSpawn = false;
-            pipesSinceShieldEnd = 0;
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            gameOver.style.display = "none";
-            highScoreText.innerText = highScore;
-            menu.style.display = "block";
-            draw();
+        function resize() {
+            const width = Math.min(window.innerWidth, 480);
+            const height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            bird.x = width * 0.2;
         }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function spawnObstacle() {
+            const cfg = config[currentDiff];
+            const minH = 50;
+            const maxH = canvas.height - cfg.gap - minH - 100;
+            const top = Math.floor(Math.random() * (maxH - minH + 1)) + minH;
+            
+            obstacles.push({
+                x: canvas.width,
+                top: top,
+                passed: false
+            });
+
+            if (Math.random() < 0.35) {
+                items.push({
+                    x: canvas.width + 30,
+                    y: top + cfg.gap / 2,
+                    r: 18,
+                    collected: false
+                });
+            }
+        }
+
+        function jump() {
+            if (!gameActive) return;
+            bird.vy = config[currentDiff].jump;
+            playTone(400, 0.1);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { jump(); }
+        });
+        window.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            jump();
+        }, { passive: false });
+        canvas.addEventListener('mousedown', jump);
 
         function startGame() {
-            ensureAudio();
-            bird.y = 180;
-            bird.velocity = 0;
-            pipes = [];
-            powerClouds = [];
-            windParticles = [];
-            pipesSinceShieldEnd = 0;
-            pendingCloudSpawn = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
+            initAudio();
+            gameActive = true;
             score = 0;
-            scoreBoard.innerText = "النقاط: 0";
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            menu.style.display = "none";
-            gameOver.style.display = "none";
-            isPlaying = true;
-            if (gameLoop) clearInterval(gameLoop);
-            gameLoop = setInterval(update, 20);
-        }
-
-        function getRemainingShieldMs() {
-            return Math.max(0, shieldUntil - Date.now());
-        }
-
-        function update() {
-            hue = (hue + 6) % 360;
-
-            bird.velocity += bird.gravity;
-            bird.y += bird.velocity;
-
-            const remainingMs = getRemainingShieldMs();
-            const immune = remainingMs > 0;
-            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
-            syncHackerUi(immune, isWarning);
-
-            if (wasShieldActive && !immune) {
-                pipesSinceShieldEnd = 0;
-                pendingCloudSpawn = false;
-            }
-            wasShieldActive = immune;
-
-            for (const c of bgClouds) {
-                c.x -= c.speed;
-                if (c.x < -70) c.x = canvas.width + 50;
-            }
-
-            if (immune) {
-                for (let i = 0; i < matrixDrops.length; i++) {
-                    matrixDrops[i] += 0.65;
-                    if (matrixDrops[i] * 16 > canvas.height && Math.random() > 0.94) {
-                        matrixDrops[i] = 0;
-                    }
-                }
-            }
-
-            for (let i = windParticles.length - 1; i >= 0; i--) {
-                const wp = windParticles[i];
-                wp.x -= wp.speed;
-                wp.y += Math.sin(wp.angle) * 0.5;
-                wp.angle += 0.1;
-                wp.alpha -= 0.02;
-                if (wp.alpha <= 0) {
-                    windParticles.splice(i, 1);
-                }
-            }
-
-            const current = difficultySettings[difficulty];
-            if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - current.spawnRate) {
-                const pipeHeight = Math.floor(Math.random() * (canvas.height - current.gap - 110)) + 55;
-                const pipeX = canvas.width;
-                pipes.push({
-                    x: pipeX,
-                    top: pipeHeight,
-                    bottom: canvas.height - pipeHeight - current.gap,
-                    passed: false
-                });
-
-                if (pendingCloudSpawn && !immune && powerClouds.length === 0) {
-                    pendingCloudSpawn = false;
-                    pipesSinceShieldEnd = 0;
-                    powerClouds.push({
-                        x: pipeX + current.spawnRate * 0.55,
-                        y: pipeHeight + current.gap * 0.5,
-                        radius: 20,
-                        collected: false
-                    });
-                }
-            }
-
-            for (let i = powerClouds.length - 1; i >= 0; i--) {
-                const pc = powerClouds[i];
-                pc.x -= current.speed;
-
-                const dx = bird.x - pc.x;
-                const dy = bird.y - pc.y;
-                if (!pc.collected && Math.hypot(dx, dy) < bird.radius + pc.radius) {
-                    pc.collected = true;
-                    shieldUntil = Date.now() + SHIELD_DURATION_MS;
-                    wasShieldActive = true;
-                    pendingCloudSpawn = false;
-                    pipesSinceShieldEnd = 0;
-                    syncHackerUi(true, false);
-                    sfxSiuuu();
-                }
-
-                if (pc.collected || pc.x < -40) {
-                    powerClouds.splice(i, 1);
-                }
-            }
-
-            for (let i = pipes.length - 1; i >= 0; i--) {
-                const p = pipes[i];
-                p.x -= current.speed;
-
-                const hitX = bird.x + bird.radius > p.x - 4 && bird.x - bird.radius < p.x + 54;
-                const hitTop = bird.y - bird.radius < p.top;
-                const hitBottom = bird.y + bird.radius > canvas.height - p.bottom;
-
-                if (!immune && hitX && (hitTop || hitBottom)) {
-                    endGame();
-                    return;
-                }
-
-                if (!p.passed && p.x + 25 < bird.x) {
-                    score++;
-                    p.passed = true;
-                    scoreBoard.innerText = "النقاط: " + score;
-                    sfxScore();
-
-                    if (!immune) {
-                        pipesSinceShieldEnd++;
-                        if (pipesSinceShieldEnd >= PIPES_REQUIRED_FOR_CLOUD) {
-                            pendingCloudSpawn = true;
-                        }
-                    }
-                }
-
-                if (p.x + 58 < 0) {
-                    pipes.splice(i, 1);
-                }
-            }
-
-            if (bird.y + bird.radius > canvas.height) {
-                if (immune) {
-                    bird.y = canvas.height - bird.radius;
-                    bird.velocity = -6;
-                } else {
-                    endGame();
-                    return;
-                }
-            }
-            if (bird.y - bird.radius < 0) {
-                bird.y = bird.radius;
-                bird.velocity = 0;
-            }
-
-            if (immune) {
-                const leftSec = (remainingMs / 1000).toFixed(1);
-                shieldTimerEl.style.display = "block";
-                shieldTimerEl.textContent = `ROOT // ${leftSec}s`;
-                shieldTimerEl.classList.toggle("warning", isWarning);
-                if (isWarning) {
-                    const blink = 0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014));
-                    shieldTimerEl.style.opacity = blink.toFixed(2);
-                } else {
-                    shieldTimerEl.style.opacity = "1";
-                }
-            } else {
-                shieldTimerEl.style.display = "none";
-                shieldTimerEl.classList.remove("warning");
-                shieldTimerEl.style.opacity = "1";
-            }
-
-            draw();
+            shieldTimeLeft = 0;
+            bird.y = canvas.height / 2;
+            bird.vy = 0;
+            obstacles = [];
+            items = [];
+            scoreEl.innerText = score;
+            modal.style.display = 'none';
+            shieldTimerEl.style.display = 'none';
+            document.body.classList.remove('hacker-mode');
+            lastTime = performance.now();
+            requestAnimationFrame(update);
         }
 
         function endGame() {
-            isPlaying = false;
-            shieldUntil = 0;
-            wasShieldActive = false;
-            pendingCloudSpawn = false;
-            pipesSinceShieldEnd = 0;
-            shieldTimerEl.style.display = "none";
-            shieldTimerEl.classList.remove("warning");
-            shieldTimerEl.style.opacity = "1";
-            syncHackerUi(false, false);
-            clearInterval(gameLoop);
-            sfxGameOver();
-            if (score > highScore) {
-                highScore = score;
-                localStorage.setItem('birdHighScore', highScore);
-            }
-            highScoreText.innerText = highScore;
-            gameOverHighScore.innerText = highScore;
-            finalScore.innerText = score;
-            gameOver.style.display = "block";
+            gameActive = false;
+            modal.style.display = 'block';
+            modalTitle.innerText = 'انتهت اللعبة!';
+            modalDesc.innerText = 'النتيجة النهائية: ' + score;
+            playTone(150, 0.4);
+            document.body.classList.remove('hacker-mode');
         }
 
-        function drawCloudShape(x, y, scale, fillStyle, strokeStyle) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(scale, scale);
-            ctx.beginPath();
-            ctx.arc(-16, 4, 13, 0, Math.PI * 2);
-            ctx.arc(0, -4, 17, 0, Math.PI * 2);
-            ctx.arc(17, 4, 13, 0, Math.PI * 2);
-            ctx.rect(-16, 4, 33, 13);
-            ctx.fillStyle = fillStyle;
-            ctx.fill();
-            if (strokeStyle) {
-                ctx.lineWidth = 2.5;
-                ctx.strokeStyle = strokeStyle;
-                ctx.stroke();
-            }
-            ctx.restore();
-        }
+        function update(time) {
+            if (!gameActive) return;
+            const dt = Math.min((time - lastTime) / 1000, 0.1);
+            lastTime = time;
 
-        function drawHackerScreen(immune, isWarning) {
-            ctx.fillStyle = "#030c06";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const cfg = config[currentDiff];
+            bird.vy += cfg.gravity;
+            bird.y += bird.vy;
 
-            // شبكة رقمية خفيفة
-            ctx.save();
-            ctx.strokeStyle = isWarning ? "rgba(255, 193, 7, 0.14)" : "rgba(0, 255, 102, 0.11)";
-            ctx.lineWidth = 1;
-            for (let x = 0; x <= canvas.width; x += 24) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= canvas.height; y += 24) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            // مطر الماتريكس
-            const pulse = isWarning ? (0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014))) : 1;
-            ctx.save();
-            ctx.font = "bold 15px 'Courier New', monospace";
-            for (let i = 0; i < matrixDrops.length; i++) {
-                const char = matrixChars[Math.floor((Date.now() / 80 + i * 7) % matrixChars.length)];
-                const x = i * 16;
-                const y = matrixDrops[i] * 16;
-                if (isWarning) {
-                    ctx.fillStyle = i % 3 === 0
-                        ? `rgba(255, 235, 59, ${pulse})`
-                        : `rgba(255, 152, 0, ${0.45 * pulse})`;
-                } else {
-                    ctx.fillStyle = i % 3 === 0 ? "#b9ffcf" : "rgba(0, 255, 102, 0.52)";
+            if (shieldTimeLeft > 0) {
+                shieldTimeLeft -= dt;
+                document.body.classList.add('hacker-mode');
+                shieldTimerEl.style.display = 'block';
+                shieldTimerEl.innerText = 'وضع الهكر: ' + Math.max(0, shieldTimeLeft).toFixed(1) + 's';
+                if (shieldTimeLeft <= 0) {
+                    shieldTimeLeft = 0;
+                    document.body.classList.remove('hacker-mode');
+                    shieldTimerEl.style.display = 'none';
                 }
-                ctx.fillText(char, x, y);
-            }
-            ctx.restore();
-
-            // إطار هكر وامض
-            ctx.save();
-            ctx.strokeStyle = isWarning
-                ? `rgba(255, 193, 7, ${0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.016))})`
-                : `hsla(${135 + Math.sin(Date.now() * 0.015) * 25}, 100%, 55%, 0.75)`;
-            ctx.lineWidth = 4;
-            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-            ctx.font = "bold 11px 'Courier New', monospace";
-            ctx.fillStyle = isWarning
-                ? `rgba(255, 235, 59, ${0.45 + 0.55 * Math.abs(Math.sin(Date.now() * 0.016))})`
-                : "rgba(0, 255, 102, 0.75)";
-            ctx.fillText(immune ? (isWarning ? "BYPASS_EXPIRING!" : "SYSTEM_BYPASS: ACTIVE") : "", 12, canvas.height - 12);
-            ctx.restore();
-        }
-
-        function drawPipe(x, y, w, h, isTop, hackerMode, isWarning) {
-            const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-            if (hackerMode && isWarning) {
-                grad.addColorStop(0, "#2d1a00");
-                grad.addColorStop(0.4, "#ffca28");
-                grad.addColorStop(0.75, "#ef6c00");
-                grad.addColorStop(1, "#1a0e00");
-            } else if (hackerMode) {
-                grad.addColorStop(0, "#042412");
-                grad.addColorStop(0.4, "#00ff66");
-                grad.addColorStop(0.75, "#0b6e32");
-                grad.addColorStop(1, "#021409");
-            } else {
-                grad.addColorStop(0, "#1b5e20");
-                grad.addColorStop(0.35, "#66bb6a");
-                grad.addColorStop(0.7, "#2e7d32");
-                grad.addColorStop(1, "#144318");
             }
 
-            ctx.fillStyle = grad;
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = hackerMode ? (isWarning ? "#ffeb3b" : "#00ff66") : "#0d3311";
-            ctx.lineWidth = hackerMode ? 1.5 : 2;
-            ctx.strokeRect(x, y, w, h);
+            if (obstacles.length === 0 || obstacles[obstacles.length - 1].x < canvas.width - cfg.spawnRate) {
+                spawnObstacle();
+            }
 
-            const capH = 20;
-            const capX = x - 4;
-            const capW = w + 8;
-            const capY = isTop ? Math.max(0, y + h - capH) : y;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= cfg.speed;
 
-            ctx.fillStyle = grad;
-            ctx.fillRect(capX, capY, capW, capH);
-            ctx.strokeRect(capX, capY, capW, capH);
+                if (!obs.passed && obs.x + 50 < bird.x) {
+                    obs.passed = true;
+                    score++;
+                    scoreEl.innerText = score;
+                    playTone(600, 0.1);
+                }
+
+                if (shieldTimeLeft <= 0) {
+                    const hitX = bird.x + bird.r > obs.x && bird.x - bird.r < obs.x + 50;
+                    const hitTop = bird.y - bird.r < obs.top;
+                    const hitBottom = bird.y + bird.r > obs.top + cfg.gap;
+                    if (hitX && (hitTop || hitBottom)) {
+                        endGame();
+                        return;
+                    }
+                }
+
+                if (obs.x + 50 < 0) obstacles.splice(i, 1);
+            }
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.x -= cfg.speed;
+
+                const dist = Math.hypot(bird.x - item.x, bird.y - item.y);
+                if (!item.collected && dist < bird.r + item.r) {
+                    item.collected = true;
+                    shieldTimeLeft = 12;
+                    playSiuuu();
+                }
+
+                if (item.x + item.r < 0) items.splice(i, 1);
+            }
+
+            if (bird.y + bird.r > canvas.height || bird.y - bird.r < 0) {
+                endGame();
+                return;
+            }
+
+            draw();
+            requestAnimationFrame(update);
         }
 
-        function drawBird(immune, isWarning) {
-            const tilt = Math.max(-0.4, Math.min(0.6, bird.velocity * 0.05));
-            const r = bird.radius;
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            ctx.save();
-            ctx.translate(bird.x, bird.y);
-            ctx.rotate(tilt);
+            const cfg = config[currentDiff];
 
-            if (immune) {
+            for (const obs of obstacles) {
+                ctx.fillStyle = shieldTimeLeft > 0 ? '#00ff66' : '#2ecc71';
+                ctx.fillRect(obs.x, 0, 50, obs.top);
+                ctx.fillRect(obs.x, obs.top + cfg.gap, 50, canvas.height - (obs.top + cfg.gap));
+            }
+
+            for (const item of items) {
+                if (item.collected) continue;
+                ctx.fillStyle = '#f1c40f';
                 ctx.beginPath();
-                ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
-                ctx.strokeStyle = isWarning ? "#ffeb3b" : "#00ff66";
-                ctx.lineWidth = 3;
-                ctx.stroke();
+                ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('H', item.x, item.y + 6);
+                ctx.textAlign = 'start';
             }
 
             ctx.save();
             ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
             ctx.clip();
 
-            if (immune && ronaldoReady) {
-                ctx.drawImage(ronaldoImg, -r, -r, r * 2, r * 2);
-            } else if (messiReady) {
-                ctx.drawImage(messiImg, -r, -r, r * 2, r * 2);
+            if (shieldTimeLeft > 0 && ronaldoLoaded) {
+                ctx.drawImage(ronaldoImg, bird.x - bird.r, bird.y - bird.r, bird.r * 2, bird.r * 2);
+            } else if (messiLoaded) {
+                ctx.drawImage(messiImg, bird.x - bird.r, bird.y - bird.r, bird.r * 2, bird.r * 2);
             } else {
-                ctx.fillStyle =免疫 ? "#00ff66" : "#3498db";
+                ctx.fillStyle = shieldTimeLeft > 0 ? '#00ff66' : '#3498db';
                 ctx.beginPath();
-                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
                 ctx.fill();
             }
 
             ctx.restore();
-
+            ctx.strokeStyle = shieldTimeLeft > 0 ? '#00ff66' : '#fff';
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = immune ? (isWarning ? "#ffeb3b" : "#00ff66") : "#ffffff";
+            ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
             ctx.stroke();
-
-            ctx.restore();
         }
-
-        function draw() {
-            const remainingMs = getRemainingShieldMs();
-            const immune = remainingMs > 0;
-            const isWarning = immune && remainingMs <= WARNING_THRESHOLD_MS;
-
-            if (immune) {
-                drawHackerScreen(immune, isWarning);
-            } else {
-                const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                sky.addColorStop(0, "#56b8c4");
-                sky.addColorStop(1, "#a7e2e7");
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                for (const c of bgClouds) {
-                    drawCloudShape(c.x, c.y, c.scale, "rgba(255,255,255,0.75)", null);
-                }
-            }
-
-            for (const wp of windParticles) {
-                ctx.save();
-                ctx.globalAlpha = wp.alpha;
-                ctx.strokeStyle = immune
-                    ? (isWarning ? "rgba(255, 235, 59, 0.9)" : "rgba(0, 255, 102, 0.85)")
-                    : "rgba(255, 255, 255, 0.8)";
-                ctx.lineWidth = 2;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.moveTo(wp.x, wp.y);
-                ctx.lineTo(wp.x - wp.length, wp.y);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            for (const p of pipes) {
-                drawPipe(p.x, 0, 50, p.top, true, immune, isWarning);
-                drawPipe(p.x, canvas.height - p.bottom, 50, p.bottom, false, immune, isWarning);
-            }
-
-            for (const pc of powerClouds) {
-                drawCloudShape(pc.x, pc.y, 0.95, `hsl(${hue}, 95%, 60%)`, "#ffffff");
-            }
-
-            drawBird(immune, isWarning);
-        }
-
-        function flap(e) {
-            if (e && e.target && e.target.closest("#muteBtn, #menu, #gameOver")) return;
-            if (isPlaying) {
-                bird.velocity = bird.lift;
-                sfxFlap();
-                for (let i = 0; i < 4; i++) {
-                    windParticles.push({
-                        x: bird.x - 10 - Math.random() * 15,
-                        y: bird.y - 5 + Math.random() * 10,
-                        speed: 1.5 + Math.random() * 2,
-                        length: 8 + Math.random() * 8,
-                        angle: Math.random() * Math.PI * 2,
-                        alpha: 0.8
-                    });
-                }
-            }
-        }
-
-        window.addEventListener("touchstart", flap, { passive: true });
-        window.addEventListener("mousedown", flap);
-        window.addEventListener("keydown", function (e) {
-            if (e.code === "Space" && isPlaying) {
-                e.preventDefault();
-                flap();
-            }
-        });
 
         draw();
-        menu.style.display = "block";
     </script>
 </body>
 </html>
