@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0f172a;
+      background: #090d16;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
       display: flex;
@@ -25,22 +25,25 @@
       justify-content: center;
     }
     button {
-      background: #1e293b;
+      background: #131c31;
       color: #f8fafc;
-      border: 1px solid #334155;
+      border: 1px solid #293855;
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       font-size: 14px;
+      font-weight: 600;
     }
     button.active {
-      background: #2563eb;
-      border-color: #3b82f6;
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #052e16;
     }
     canvas {
-      background: linear-gradient(#38bdf8, #bae6fd 75%, #86efac 75%, #22c55e);
-      border-radius: 14px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      background: linear-gradient(180deg, #0b1324 0%, #16294a 68%, #0f5132 68%, #14532d 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
       max-width: 100%;
       touch-action: manipulation;
     }
@@ -63,7 +66,6 @@
   <div class="hint">انقر أو اضغط Space للقفز (قفزة واحدة) — الدرع يفعّل وضع الهكر (كريستيانو) لمدة 12 ثانية</div>
 
   <script>
-    // تقدر تحط روابط صور مباشرة هنا لو حبيت
     const MESSI_IMG_URL = "";
     const RONALDO_IMG_URL = "";
 
@@ -71,8 +73,8 @@
     const ctx = canvas.getContext("2d");
 
     const MODES = {
-      easy:   { speed: 1.7, gap: 185, spawnEvery: 125, gravity: 0.34, jump: -6.8 },
-      normal: { speed: 2.1, gap: 165, spawnEvery: 112, gravity: 0.37, jump: -7.0 },
+      easy:   { speed: 1.7,  gap: 185, spawnEvery: 125, gravity: 0.34, jump: -6.8 },
+      normal: { speed: 2.1,  gap: 165, spawnEvery: 112, gravity: 0.37, jump: -7.0 },
       hard:   { speed: 2.55, gap: 150, spawnEvery: 102, gravity: 0.40, jump: -7.2 }
     };
 
@@ -99,12 +101,12 @@
     function resetGame() {
       const cfg = MODES[modeKey];
       state = {
-        player: { x: 95, y: 260, r: 22, vy: 0 },
+        player: { x: 96, y: 260, r: 25, vy: 0 },
         pipes: [],
         shields: [],
         frame: 0,
         score: 0,
-        hackerTimer: 0, // بالثواني (12 ثانية عند أخذ الدرع)
+        hackerTimer: 0,
         gameOver: false,
         started: false,
         jumpLock: false,
@@ -113,10 +115,9 @@
     }
 
     function jump() {
-      if (state.gameOver) return;
-      if (state.jumpLock) return;
+      if (state.gameOver || state.jumpLock) return;
       state.started = true;
-      state.player.vy = state.state?.cfg?.jump ?? state.cfg.jump;
+      state.player.vy = state.cfg.jump;
       state.jumpLock = true;
     }
 
@@ -152,22 +153,126 @@
 
     function spawnPipe() {
       const { gap } = state.cfg;
-      const minTop = 65;
-      const maxTop = canvas.height - 90 - gap - 65;
+      const minTop = 68;
+      const maxTop = canvas.height - 95 - gap - 68;
       const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
       const pipeWidth = 62;
       const x = canvas.width + 20;
 
       state.pipes.push({ x, width: pipeWidth, top: topHeight, gap, passed: false });
 
-      if (Math.random() < 0.28) {
+      if (Math.random() < 0.3) {
         state.shields.push({
           x: x + pipeWidth / 2,
           y: topHeight + gap / 2,
-          r: 14,
+          r: 15,
           collected: false
         });
       }
+    }
+
+    function drawMessiFace(x, y, r) {
+      // شعر ولحية خفيفة
+      ctx.fillStyle = "#3b2314";
+      ctx.beginPath();
+      ctx.arc(x, y - 4, r * 0.96, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.fill();
+
+      // الوجه
+      ctx.fillStyle = "#f1c29b";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, r * 0.74, r * 0.84, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // لحية ميسي
+      ctx.fillStyle = "rgba(59, 35, 20, 0.52)";
+      ctx.beginPath();
+      ctx.arc(x, y + r * 0.32, r * 0.56, 0.15, Math.PI - 0.15);
+      ctx.fill();
+
+      // غرة
+      ctx.fillStyle = "#3b2314";
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.68, y - r * 0.25);
+      ctx.quadraticCurveTo(x, y - r * 0.95, x + r * 0.68, y - r * 0.25);
+      ctx.quadraticCurveTo(x + r * 0.2, y - r * 0.55, x - r * 0.68, y - r * 0.25);
+      ctx.fill();
+
+      // عيون وحواجب
+      ctx.fillStyle = "#1e1b18";
+      ctx.beginPath();
+      ctx.arc(x - r * 0.26, y - r * 0.03, 2.7, 0, Math.PI * 2);
+      ctx.arc(x + r * 0.26, y - r * 0.03, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#3b2314";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.42, y - r * 0.22);
+      ctx.lineTo(x - r * 0.12, y - r * 0.18);
+      ctx.moveTo(x + r * 0.12, y - r * 0.18);
+      ctx.lineTo(x + r * 0.42, y - r * 0.22);
+      ctx.stroke();
+
+      // ابتسامة هادئة
+      ctx.strokeStyle = "#7c3f2b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y + r * 0.3, r * 0.24, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    function drawRonaldoHackerFace(x, y, r) {
+      // شعر مصفف داكن
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.arc(x, y - 4, r * 0.98, Math.PI * 0.9, Math.PI * 2.12);
+      ctx.fill();
+
+      // الوجه
+      ctx.fillStyle = "#eab68d";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, r * 0.74, r * 0.84, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // قصة شعر جانبية
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.7, y - r * 0.22);
+      ctx.lineTo(x + r * 0.65, y - r * 0.65);
+      ctx.lineTo(x + r * 0.72, y - r * 0.18);
+      ctx.closePath();
+      ctx.fill();
+
+      // نظارات هكر نيون خضراء
+      ctx.fillStyle = "#052e16";
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 2;
+      ctx.fillRect(x - r * 0.56, y - r * 0.22, r * 0.48, r * 0.32);
+      ctx.strokeRect(x - r * 0.56, y - r * 0.22, r * 0.48, r * 0.32);
+      ctx.fillRect(x + r * 0.08, y - r * 0.22, r * 0.48, r * 0.32);
+      ctx.strokeRect(x + r * 0.08, y - r * 0.22, r * 0.48, r * 0.32);
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.08, y - r * 0.08);
+      ctx.lineTo(x + r * 0.08, y - r * 0.08);
+      ctx.stroke();
+
+      // انعكاس ضوئي أخضر
+      ctx.strokeStyle = "#86efac";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.46, y - r * 0.14);
+      ctx.lineTo(x - r * 0.26, y + r * 0.02);
+      ctx.moveTo(x + r * 0.18, y - r * 0.14);
+      ctx.lineTo(x + r * 0.38, y + r * 0.02);
+      ctx.stroke();
+
+      // ابتسامة واثقة
+      ctx.strokeStyle = "#5c2d1e";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(x + r * 0.05, y + r * 0.34, r * 0.25, 0.1, Math.PI - 0.35);
+      ctx.stroke();
     }
 
     function drawFace(x, y, r, isHacker) {
@@ -181,24 +286,18 @@
 
       if (loaded) {
         ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+      } else if (isHacker) {
+        drawRonaldoHackerFace(x, y, r);
       } else {
-        ctx.fillStyle = isHacker ? "#111827" : "#dbeafe";
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
-        ctx.fillStyle = isHacker ? "#22c55e" : "#1d4ed8";
-        ctx.font = `bold ${Math.round(r * 0.9)}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(isHacker ? "CR7" : "LM10", x, y + 1);
+        drawMessiFace(x, y, r);
       }
       ctx.restore();
 
-      if (isHacker) {
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(x, y, r + 4, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.strokeStyle = isHacker ? "#22c55e" : "#38bdf8";
+      ctx.lineWidth = isHacker ? 3.5 : 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 2, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     let lastTime = performance.now();
@@ -220,7 +319,6 @@
 
         if (state.frame % cfg.spawnEvery === 0) spawnPipe();
 
-        // تحريك الأعمدة
         for (const pipe of state.pipes) {
           pipe.x -= cfg.speed;
 
@@ -233,13 +331,12 @@
             }
           }
 
-          const hitX = p.x + p.r - 4 > pipe.x && p.x - p.r + 4 < pipe.x + pipe.width;
-          const hitTop = p.y - p.r + 4 < pipe.top;
-          const hitBottom = p.y + p.r - 4 > pipe.top + pipe.gap;
+          const hitX = p.x + p.r - 5 > pipe.x && p.x - p.r + 5 < pipe.x + pipe.width;
+          const hitTop = p.y - p.r + 5 < pipe.top;
+          const hitBottom = p.y + p.r - 5 > pipe.top + pipe.gap;
 
           if (hitX && (hitTop || hitBottom)) {
             if (state.hackerTimer > 0) {
-              // وضع الهكر يحميك من الاصطدام مرة واحدة ويزيل العمود
               pipe.x = -200;
               state.hackerTimer = Math.max(0, state.hackerTimer - 2);
             } else {
@@ -249,20 +346,18 @@
         }
         state.pipes = state.pipes.filter(pipe => pipe.x + pipe.width > -50);
 
-        // تحريك الدروع
         for (const s of state.shields) {
           s.x -= cfg.speed;
           const dist = Math.hypot(p.x - s.x, p.y - s.y);
           if (!s.collected && dist < p.r + s.r) {
             s.collected = true;
-            state.hackerTimer = 12; // تفعيل وضع الهكر (كريستيانو) 12 ثانية
+            state.hackerTimer = 12;
           }
         }
         state.shields = state.shields.filter(s => !s.collected && s.x > -40);
 
-        // الأرض والسقف
-        if (p.y + p.r >= canvas.height - 50) {
-          p.y = canvas.height - 50 - p.r;
+        if (p.y + p.r >= canvas.height - 52) {
+          p.y = canvas.height - 52 - p.r;
           state.gameOver = true;
         }
         if (p.y - p.r < 0) {
@@ -271,24 +366,26 @@
         }
       }
 
-      // الرسم
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // أعمدة
       for (const pipe of state.pipes) {
-        ctx.fillStyle = state.hackerTimer > 0 ? "#065f46" : "#15803d";
+        ctx.fillStyle = state.hackerTimer > 0 ? "#059669" : "#16a34a";
         ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
         const bottomY = pipe.top + pipe.gap;
-        ctx.fillRect(pipe.x, bottomY, pipe.width, canvas.height - 50 - bottomY);
+        ctx.fillRect(pipe.x, bottomY, pipe.width, canvas.height - 52 - bottomY);
       }
 
       // دروع
       for (const s of state.shields) {
-        ctx.fillStyle = "#facc15";
+        ctx.fillStyle = "#22c55e";
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#0f172a";
+        ctx.strokeStyle = "#bbf7d0";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#052e16";
         ctx.font = "bold 12px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -296,50 +393,53 @@
       }
 
       // الأرض
-      ctx.fillStyle = "#166534";
-      ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(0, canvas.height - 52, canvas.width, 52);
 
-      // اللاعب (ميسي افتراضياً، كريستيانو فقط في وضع الهكر)
+      // اللاعب (وجه ميسي افتراضياً، وجه كريستيانو بنظارة الهكر في وضع الدرع)
       drawFace(p.x, p.y, p.r, state.hackerTimer > 0);
 
       // النقاط والحالة
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 22px sans-serif";
       ctx.textAlign = "right";
       ctx.fillText(`النقاط: ${state.score}`, canvas.width - 16, 34);
 
       ctx.font = "bold 15px sans-serif";
+      ctx.fillStyle = "#cbd5e1";
       ctx.fillText(`الأعلى: ${bestScore}`, canvas.width - 16, 58);
 
       if (state.hackerTimer > 0) {
-        ctx.fillStyle = "#16a34a";
+        ctx.fillStyle = "#4ade80";
         ctx.textAlign = "left";
         ctx.fillText(`وضع الهكر: ${state.hackerTimer.toFixed(1)}s`, 16, 34);
       }
 
       if (!state.started) {
-        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-        ctx.fillRect(45, 240, canvas.width - 90, 110);
+        ctx.fillStyle = "rgba(9, 13, 22, 0.78)";
+        ctx.fillRect(36, 238, canvas.width - 72, 112);
         ctx.fillStyle = "#fff";
         ctx.textAlign = "center";
         ctx.font = "bold 22px sans-serif";
-        ctx.fillText("اضغط للبدء", canvas.width / 2, 285);
-        ctx.font = "15px sans-serif";
-        ctx.fillText("ميسي لاعب أساسي • درع H يفعّل كريستيانو", canvas.width / 2, 318);
+        ctx.fillText("اضغط للبدء", canvas.width / 2, 282);
+        ctx.font = "14px sans-serif";
+        ctx.fillStyle = "#86efac";
+        ctx.fillText("ميسي أساسي • الدرع يفعّل كريستيانو", canvas.width / 2, 316);
       }
 
       if (state.gameOver) {
-        ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
-        ctx.fillRect(45, 235, canvas.width - 90, 130);
+        ctx.fillStyle = "rgba(9, 13, 22, 0.85)";
+        ctx.fillRect(36, 232, canvas.width - 72, 134);
         ctx.fillStyle = "#f87171";
         ctx.textAlign = "center";
         ctx.font = "bold 26px sans-serif";
-        ctx.fillText("انتهت اللعبة", canvas.width / 2, 282);
+        ctx.fillText("انتهت اللعبة", canvas.width / 2, 278);
         ctx.fillStyle = "#fff";
         ctx.font = "16px sans-serif";
-        ctx.fillText(`نتيجتك: ${state.score} | الأعلى: ${bestScore}`, canvas.width / 2, 315);
+        ctx.fillText(`نتيجتك: ${state.score} | الأعلى: ${bestScore}`, canvas.width / 2, 312);
         ctx.font = "14px sans-serif";
-        ctx.fillText("انقر أو اضغط Space للإعادة", canvas.width / 2, 344);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText("انقر أو اضغط Space للإعادة", canvas.width / 2, 342);
       }
 
       requestAnimationFrame(loop);
