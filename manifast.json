@@ -1,17 +1,11 @@
 {
-  "name": "لعبة تخطي الحواجز",
-  "short_name": "تخطي الحواجز",
+  "name": "لعبة أسامة",
+  "short_name": "لعبة أسامة",
   "start_url": "./",
   "display": "fullscreen",
   "background_color": "#87CEEB",
   "theme_color": "#87CEEB",
   "icons": [
-    {
-      "src": "رابط_صورتك.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    
-  ]
     {
       "src": "icon-192.png",
       "sizes": "192x192",
