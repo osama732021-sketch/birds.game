@@ -200,12 +200,10 @@
         const WARNING_THRESHOLD_MS = 3000;
         const PIPES_REQUIRED_FOR_CLOUD = 10;
 
-        // مصفوفة مطر الهكر (Matrix)
         const matrixChars = "01アイウエオカキクケコ<>/#$*";
         const matrixCols = Math.floor(canvas.width / 16);
         let matrixDrops = Array.from({ length: matrixCols }, () => Math.random() * (canvas.height / 16));
 
-        // نظام صوت خفيف بـ Web Audio API مع حفظ حالة الكتم
         let isMuted = localStorage.getItem('birdMuted') === 'true';
         let audioCtx = null;
 
@@ -568,7 +566,6 @@
             ctx.fillStyle = "#030c06";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // شبكة رقمية خفيفة
             ctx.save();
             ctx.strokeStyle = isWarning ? "rgba(255, 193, 7, 0.14)" : "rgba(0, 255, 102, 0.11)";
             ctx.lineWidth = 1;
@@ -586,7 +583,6 @@
             }
             ctx.restore();
 
-            // مطر الماتريكس مع وميض تحذيري في آخر 3 ثوانٍ
             const pulse = isWarning ? (0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.014))) : 1;
             ctx.save();
             ctx.font = "bold 15px 'Courier New', monospace";
@@ -605,7 +601,6 @@
             }
             ctx.restore();
 
-            // إطار هكر وامض
             ctx.save();
             ctx.strokeStyle = isWarning
                 ? `rgba(255, 193, 7, ${0.35 + 0.65 * Math.abs(Math.sin(Date.now() * 0.016))})`
@@ -631,7 +626,7 @@
                 grad.addColorStop(0, "#042412");
                 grad.addColorStop(0.4, "#00ff66");
                 grad.addColorStop(0.75, "#0b6e32");
-                grad.addColorStop(1, "#021409");
+                grad.addColorStop(1, "#014318");
             } else {
                 grad.addColorStop(0, "#1b5e20");
                 grad.addColorStop(0.35, "#66bb6a");
@@ -662,46 +657,30 @@
             ctx.translate(bird.x, bird.y);
             ctx.rotate(tilt);
 
-            if (immune) {
-                ctx.beginPath();
-                ctx.arc(0, 0, bird.radius + 9, 0, Math.PI * 2);
-                ctx.strokeStyle = isWarning ? "#ffeb3b" : "#00ff66";
-                ctx.lineWidth = 3;
-                ctx.stroke();
-            }
-
+            // دائرة الوجه
             ctx.beginPath();
-            ctx.ellipse(0, 0, 16, 13, 0, 0, Math.PI * 2);
-            ctx.fillStyle = immune ? (isWarning ? "#ffd54f" : "#00e676") : "#ffd54f";
+            ctx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+            ctx.fillStyle = immune ? "#1a237e" : "#0288d1"; // أزرق داكن لكريستيانو، أزرق سماوي لميسي
             ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = immune ? (isWarning ? "#5d4037" : "#003816") : "#5d4037";
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = immune ? (isWarning ? "#ffeb3b" : "#00ff66") : "#0d3311";
             ctx.stroke();
 
-            const wingOffset = Math.sin(Date.now() * 0.025) * 3;
-            ctx.beginPath();
-            ctx.ellipse(-3, 2 + wingOffset, 7, 4.5, -0.2, 0, Math.PI * 2);
-            ctx.fillStyle = immune ? (isWarning ? "#fff8e1" : "#b9ffcf") : "#fff8e1";
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(7, -3, 3.5, 0, Math.PI * 2);
+            // النص الذي يمثل الاسم
+            ctx.font = "bold 13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
             ctx.fillStyle = "#fff";
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(8.2, -3, 1.8, 0, Math.PI * 2);
-            ctx.fillStyle = "#111";
-            ctx.fill();
+            ctx.fillText(immune ? "CR7" : "MESSI", 0, 0);
 
+            // منقار صغير أو علامة
             ctx.beginPath();
-            ctx.moveTo(14, -1);
-            ctx.lineTo(23, 2);
-            ctx.lineTo(14, 6);
+            ctx.moveTo(12, -2);
+            ctx.lineTo(21, 1);
+            ctx.lineTo(12, 5);
             ctx.closePath();
-            ctx.fillStyle = immune ? (isWarning ? "#ff7043" : "#00ffaa") : "#ff7043";
+            ctx.fillStyle = immune ? "#ffca28" : "#ff7043";
             ctx.fill();
-            ctx.stroke();
 
             ctx.restore();
         }
